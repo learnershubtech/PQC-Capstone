@@ -8,9 +8,11 @@
 
 - Phase 3 – Risk Assessment + Keycloak auth: transparent risk engine (project-defined weights/thresholds),
   append-only assessment history, ranking, summary metrics; OIDC bearer-token validation with viewer/analyst/admin roles.
+- Phase 4 – Audit and Governance: hash-chained audit log + verification (with external-checkpoint demo),
+  policy profiles A/B/C with fail-closed engine, governed production-PQC setting, evidence references.
 
 ## In progress
-- Awaiting confirmation to start Phase 4 (Audit and Governance).
+- Awaiting confirmation to start Phase 5 (PKI Architecture).
 
 ## Outstanding issues / decisions
 - Python 3.14 is in use; re-verify pins if the team standardises on another version.
@@ -19,3 +21,6 @@
 - No audit trail for asset changes/imports yet (Phase 4).
 - No PUT/DELETE for assets yet; no dashboard yet (Phase 3).
 - CSV upload has no malware scanning; table creation uses create_all (no migrations).
+- Audit: no signed checkpoints, DB-level immutability or log shipping (see docs/audit-and-policy.md).
+- Policy approval references are recorded, not verified. Rate limiting still not implemented.
+- Evidence is a reference only; no file upload or content verification.

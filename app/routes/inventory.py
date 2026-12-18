@@ -12,10 +12,10 @@ router = APIRouter(prefix="/assets", tags=["inventory"])
 
 @router.post("", response_model=AssetRead, status_code=status.HTTP_201_CREATED)
 def register_asset(
-    payload: AssetCreate, db: Session = Depends(get_db), _: Principal = Depends(require_role(ANALYST))
+    payload: AssetCreate, db: Session = Depends(get_db), who: Principal = Depends(require_role(ANALYST))
 ):
     try:
-        return svc.create_asset(db, payload)
+        return svc.create_asset(db, payload, who.username)
     except svc.DuplicateAssetError:
         raise HTTPException(status.HTTP_409_CONFLICT, "asset_id already exists")
 
@@ -45,12 +45,12 @@ def list_assets(
 async def import_assets(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
-    _: Principal = Depends(require_role(ANALYST)),
+    who: Principal = Depends(require_role(ANALYST)),
 ):
     # Read at most limit+1 bytes so an oversized upload is never fully buffered.
     raw = await file.read(svc.MAX_CSV_BYTES + 1)
     try:
-        return svc.import_csv(db, raw)
+        return svc.import_csv(db, raw, who.username)
     except svc.CsvFormatError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc))
 

@@ -1,0 +1,29 @@
+{
+  "_notice": "Project-defined crypto-agility profiles for a synthetic prototype. They are NOT NIST requirements. Names ending in * are prefix matches (e.g. SLH-DSA-*). No hybrid protocol is implemented here.",
+  "profiles": {
+    "A": {
+      "name": "Classical Legacy",
+      "key_establishment": ["ECDHE", "DHE"],
+      "signature": ["ECDSA", "RSA", "EdDSA"],
+      "environments": ["Production", "Pre-Production", "Test", "Development"],
+      "pqc": false,
+      "required_evidence": ["inventory entry", "monitoring", "migration assessment"]
+    },
+    "B": {
+      "name": "PQC Pilot",
+      "key_establishment": ["ML-KEM-768"],
+      "signature": ["ML-DSA-65"],
+      "environments": ["Test", "Development"],
+      "pqc": true,
+      "required_evidence": ["interoperability validation", "performance validation"]
+    },
+    "C": {
+      "name": "Algorithm Diversity Pilot",
+      "key_establishment": ["ML-KEM-768"],
+      "signature": ["SLH-DSA", "SLH-DSA-*"],
+      "environments": ["Test", "Development"],
+      "pqc": true,
+      "required_evidence": ["controlled test plan", "evaluation report"]
+    }
+  }
+}

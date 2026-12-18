@@ -1,5 +1,6 @@
 """Inventory business logic: registration, search/filter, and safe CSV import."""
 import csv
+import hashlib
 import io
 
 from pydantic import ValidationError
@@ -7,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app import audit_service as audit
 from app.models import Asset
 from app.schemas import AssetCreate, ImportResult, RowError
 
@@ -25,7 +27,7 @@ class CsvFormatError(Exception):
     """The file as a whole is unacceptable (size, encoding, header)."""
 
 
-def create_asset(db: Session, data: AssetCreate) -> Asset:
+def create_asset(db: Session, data: AssetCreate, actor: str) -> Asset:
     if db.scalar(select(Asset.id).where(Asset.asset_id == data.asset_id)) is not None:
         raise DuplicateAssetError(data.asset_id)
     asset = Asset(**data.model_dump(mode="python", exclude_none=False))
@@ -33,6 +35,8 @@ def create_asset(db: Session, data: AssetCreate) -> Asset:
     asset.environment = data.environment.value
     asset.business_criticality = data.business_criticality.value if data.business_criticality else None
     db.add(asset)
+    audit.record(db, actor=actor, action="asset.created", entity_type="asset", entity_id=data.asset_id,
+                 details={"application": data.application, "environment": data.environment.value})
     try:
         db.commit()
     except IntegrityError as exc:  # race on unique asset_id
@@ -78,7 +82,25 @@ def list_assets(
     return list(db.scalars(stmt.limit(limit).offset(offset)))
 
 
-def import_csv(db: Session, raw: bytes) -> ImportResult:
+def import_csv(db: Session, raw: bytes, actor: str) -> ImportResult:
+    """Audited wrapper: every import attempt (accepted or rejected) leaves an audit event."""
+    digest = hashlib.sha256(raw).hexdigest()
+    try:
+        result = _import_csv(db, raw, actor, digest)
+    except CsvFormatError as exc:
+        audit.record(db, actor=actor, action="csv.import_rejected", entity_type="csv_import",
+                     entity_id=digest[:16], details={"file_sha256": digest, "reason": str(exc)})
+        db.commit()
+        raise
+    if result.errors:
+        audit.record(db, actor=actor, action="csv.import_rejected", entity_type="csv_import",
+                     entity_id=digest[:16],
+                     details={"file_sha256": digest, "row_errors": len(result.errors)})
+        db.commit()
+    return result
+
+
+def _import_csv(db: Session, raw: bytes, actor: str, digest: str) -> ImportResult:
     """Validate every row first; import all rows or none (atomic).
 
     Returns row-level errors instead of partially importing, so a bad file never leaves
@@ -132,5 +154,8 @@ def import_csv(db: Session, raw: bytes) -> ImportResult:
         asset.environment = item.environment.value
         asset.business_criticality = item.business_criticality.value if item.business_criticality else None
         db.add(asset)
+    audit.record(db, actor=actor, action="csv.imported", entity_type="csv_import", entity_id=digest[:16],
+                 details={"file_sha256": digest, "imported": len(valid),
+                          "asset_ids": [v.asset_id for v in valid]})
     db.commit()
     return ImportResult(imported=len(valid), errors=[])

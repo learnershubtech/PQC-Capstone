@@ -122,3 +122,84 @@ class RiskSummary(BaseModel):
     note: str = (
         "Weights and thresholds are project-defined prioritisation assumptions, not NIST requirements."
     )
+
+
+class AuditEventRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    seq: int
+    occurred_at: str
+    actor: str
+    action: str
+    entity_type: str
+    entity_id: str
+    details_json: str
+    prev_hash: str
+    hash: str
+
+
+class AuditVerification(BaseModel):
+    valid: bool
+    events_checked: int
+    head_seq: int
+    head_hash: str
+    first_broken_seq: int | None = None
+    reason: str | None = None
+    limitations: str = (
+        "A hash chain is tamper-evident only. Someone who can rewrite the whole database can recompute "
+        "every hash. Store the head (seq, hash) in an external trusted system and pass it back here "
+        "(expected_head_seq / expected_head_hash) to detect rewriting or truncation."
+    )
+
+
+class PolicyEvaluationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    asset_id: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9._-]{1,64}$")] | None = None
+    profile: Annotated[str, StringConstraints(max_length=8)]
+    environment: Environment
+    key_establishment: Annotated[str, StringConstraints(max_length=64)] | None = None
+    signature_algorithm: Annotated[str, StringConstraints(max_length=64)] | None = None
+    current_key_establishment: Annotated[str, StringConstraints(max_length=64)] | None = None
+    current_signature_algorithm: Annotated[str, StringConstraints(max_length=64)] | None = None
+
+
+class PolicyDecision(BaseModel):
+    allowed: bool
+    profile: str
+    reasons: list[str]
+    required_evidence: list[str]
+    audit_seq: int
+
+
+class ProductionPqcChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+    approval_reference: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=500)]
+
+
+class EvidenceCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reference: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
+    description: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
+    content_sha256: Annotated[str, StringConstraints(pattern=r"^[A-Fa-f0-9]{64}$")] | None = None
+
+    @field_validator("reference", "description")
+    @classmethod
+    def no_formula_injection(cls, value: str) -> str:
+        if value.startswith(FORMULA_PREFIXES):
+            raise ValueError("text must not start with =, +, -, @, tab or carriage return")
+        return value
+
+
+class EvidenceRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    reference: str
+    description: str
+    content_sha256: str | None
+    submitted_by: str
+    created_at: datetime

@@ -4,6 +4,7 @@ import json
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app import audit_service as audit
 from app import risk_engine
 from app.models import Asset, RiskAssessment
 from app.schemas import AssessmentRead, RankedAsset, RiskSummary
@@ -36,6 +37,10 @@ def assess_asset(db: Session, asset: Asset, assessed_by: str, *, commit: bool = 
         assessed_by=assessed_by,
     )
     db.add(record)
+    audit.record(db, actor=assessed_by, action="risk.assessed", entity_type="asset",
+                 entity_id=asset.asset_id,
+                 details={"score": float(result.score), "category": result.category,
+                          "model_version": MODEL_VERSION})
     if commit:
         db.commit()
         db.refresh(record)
