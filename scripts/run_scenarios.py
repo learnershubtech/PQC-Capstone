@@ -6,7 +6,6 @@ service validates Keycloak tokens (see docs/keycloak.md). Results are recorded f
 
 Usage:  python scripts/run_scenarios.py
 """
-import html
 import json
 import os
 import sys
@@ -28,9 +27,14 @@ from sqlalchemy import create_engine  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
+sys.path.insert(0, str(ROOT / "scripts"))
+from dashboard_page import build as build_dashboard_page  # noqa: E402
+
 from app.auth import Principal, get_current_principal  # noqa: E402
 from app.database import Base, get_db  # noqa: E402
 from app.main import app  # noqa: E402
+from app.policy_engine import evaluate as policy_evaluate  # noqa: E402
+from app.policy_engine import load_profiles  # noqa: E402
 
 DATA = ROOT / "data"
 OUT = ROOT / "docs" / "demo"
@@ -264,37 +268,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 (OUT / "scenarios.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def e(x):
-    return html.escape(str(x))
 
-
-def table(rows, head):
-    th = "".join(f"<th>{e(h)}</th>" for h in head)
-    body = "".join("<tr>" + "".join(f"<td>{e(c)}</td>" for c in r) + "</tr>" for r in rows)
-    return f"<table><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table>"
-
-
-risk = dash["risk"]
-cards = [("Assets", dash["inventory"]["total_assets"]), ("Average risk score", risk["average_score"]),
-         ("HNDL-flagged assets", len(dash["harvest_now_decrypt_later"]["flagged_assets"])),
-         ("Assets without evidence", len(dash["inventory"]["assets_without_evidence"])),
-         ("PKI findings (High)", dash["pki"]["findings_by_severity"].get("High", 0)),
-         ("Audit chain valid", "yes" if dash["governance"]["audit_chain_valid"] else "NO")]
-page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>PQC Readiness - Executive Dashboard (synthetic)</title>
-<style>body{{font:15px system-ui,sans-serif;margin:2rem auto;max-width:960px;color:#1a1a1a;padding:0 1rem}}
-.banner{{background:#fff3cd;border:1px solid #e0c36a;padding:.6rem 1rem;border-radius:6px}}
-.cards{{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin:1rem 0}}
-.card{{border:1px solid #d0d0d0;border-radius:8px;padding:.8rem}}.card b{{display:block;font-size:1.6rem}}
-table{{border-collapse:collapse;width:100%;margin:.5rem 0 1.5rem}}th,td{{border:1px solid #d8d8d8;padding:.35rem .6rem;text-align:left}}
-th{{background:#f3f3f3}}small{{color:#555}}</style></head><body>
-<h1>Enterprise Quantum Readiness - Executive Dashboard</h1>
-<p class="banner"><b>{e(dash['data_label'])}</b> Generated {e(dash['generated_on'])}.</p>
-<p><b>{e(dash['headline'])}</b></p>
-<div class="cards">{''.join(f'<div class="card"><small>{e(k)}</small><b>{e(v)}</b></div>' for k, v in cards)}</div>
-<h2>Top risks</h2>{table([(r['rank'], r['asset_id'], r['application'], r['score'], r['category'], r['complexity_band']) for r in risk['top_risks']], ['#', 'Asset', 'Application', 'Score', 'Category', 'Migration complexity'])}
-<h2>Risk by category</h2>{table(risk['by_category'].items(), ['Category', 'Assets'])}
-<h2>Roadmap waves</h2>{table([(w['wave'], len(w['assets']), ', '.join(x['asset_id'] for x in w['assets']) or '-') for w in road['waves']], ['Wave', 'Assets', 'Which'])}
-<h2>Governance</h2>{table([('Production PQC enabled', dash['governance']['production_pqc_enabled']), ('Audit events', dash['governance']['audit_events']), ('AI recommendations', dash['governance']['ai_recommendations']), ('Knowledge documents', dash['governance']['knowledge_documents'])], ['Item', 'Value'])}
-<h2>Caveats</h2><ul>{''.join(f'<li>{e(c)}</li>' for c in dash['caveats'])}</ul></body></html>"""
+page = build_dashboard_page(dash, road, ok(client.get("/assets?limit=200")), load_profiles(), policy_evaluate)
 (OUT / "dashboard.html").write_text(page, encoding="utf-8")
 print("wrote", OUT / "scenarios.md", "and", OUT / "dashboard.html")
