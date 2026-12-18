@@ -115,7 +115,46 @@ cites facts and includes the required evidence gaps; it does not show the advice
 low" (the Console organization had no credits); the fallback to offline rules worked as designed. **Not verified live:** the Claude path is tested with a stand-in client only (request shape, parsing,
 guardrails, fallbacks). No real call was made, so model quality on this task is unmeasured.
 
-## 6. Human approval
+## 6. Analyst chat (RAG Q&A)
+
+`POST /ai/chat` answers free-text questions about the recorded (synthetic) data. It is the same retrieval-augmented design as the
+assessments, aimed at questions instead of a per-asset draft.
+
+```
+question -> fact base (portfolio numbers, policy profiles, and the full per-asset facts for any asset the question names)
+          + BM25 retrieval over APPROVED knowledge documents
+          -> provider (offline-rules | anthropic | ollama) -> guardrails -> answer + cited facts + cited documents
+```
+
+- **Grounding.** Facts get ids `C1, C2, ...`; reference documents `K1, K2, ...`. An answer must cite at least one fact; a model that
+  cites an id that does not exist, or a document that was not retrieved, is rejected.
+- **Guardrails** reuse the assessment rules (overclaims such as "quantum-safe" or "compliant", links/markup, implied automatic
+  change, invented identifiers, algorithms outside the approved catalogue) and add one: every multi-digit or decimal number in the
+  answer must appear in a fact or a retrieved passage, which catches invented figures. This is conservative: a model that computes
+  a new total (say, a sum of two counts) is rejected and the platform falls back.
+- **Providers.** `offline-rules` (default) is deterministic and extractive: it states the recorded facts that best match the
+  question, with no LLM, and any viewer may use it. `anthropic` and `ollama` send the fact base and retrieved passages to that
+  model, so they need the analyst role and the same operator opt-ins as assessments (`PQC_AI_EXTERNAL_ENABLED`,
+  `PQC_AI_LOCAL_ENABLED`); output that fails the guardrails falls back to offline rules with the reason returned.
+- **Untrusted inputs.** Reference documents are quoted as data inside `<untrusted_document>` tags. The question is the user's own
+  text but the system prompt tells the model to ignore instructions in it, and the guardrails apply regardless of what it says.
+- **Stateless.** No conversation is stored and there is no memory between questions. The audit log records a SHA-256 and the length
+  of each question, the provider, the cited ids and whether it fell back, never the question or answer text.
+- **No actions.** The chat cannot change inventory, policy or approvals; there is no tool-calling.
+- **Try it.** `python scripts/chat_cli.py` (needs `PQC_TOKEN`), or `docs/demo/dashboard.html` for recorded examples.
+
+**Measured 2026-12-19 (real calls through the live API with Keycloak tokens, `qwen2.5:14b` via Ollama, 8192-token context, one
+machine):** 4 questions took 10-24 s each. 3 model answers passed the guardrails and were returned as model output (highest-risk
+assets; evidence missing for PAY-API-001; "is CUST-DB-001 quantum-safe?", answered "not quantum-safe, uses classical algorithms",
+with no overclaim). The 4th was a deliberately out-of-scope question (capital of France): the model cited no facts, the guardrails
+rejected it, and the platform returned the offline "the recorded data does not contain this" answer with the reason recorded. Four
+questions is a smoke test, not an evaluation; answer quality was read by one person and not scored.
+
+Limits, honestly: the guardrails check structure, references, wording and figures, not whether an inference is correct. The offline
+answer is a readable list of relevant recorded facts, not a reasoned explanation. Retrieval is lexical (BM25), so paraphrases can
+miss. Small local models may be rejected often (see the Ollama subsection of section 5 for assessment results).
+
+## 7. Human approval
 - `POST /ai/assess/{asset_id}` (analyst) creates a `pending_review` recommendation.
 - `POST /ai/recommendations/{id}/decision` (admin; must differ from the requester; note required).
 - Approval is **blocked if the underlying facts changed** since generation (context hash) - the draft
@@ -123,7 +162,7 @@ guardrails, fallbacks). No real call was made, so model quality on this task is 
 - Approval records a decision only. No endpoint applies a migration, changes an asset, or enables
   production PQC (that remains the separate, audited admin setting with an approval reference).
 
-## 7. Limitations
+## 8. Limitations
 - Guardrails check structure, references and wording, not technical correctness of the reasoning.
 - The fact base is only as good as inventory data (owner-supplied scores, manual PKI entry).
 - BM25 can miss paraphrases; heuristic scanning can be evaded or flag benign text.

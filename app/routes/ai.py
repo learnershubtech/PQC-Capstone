@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import ai_providers, ai_service
+from app import ai_providers, ai_service, chat_service
 from app import knowledge_service as kb
 from app.auth import ADMIN, ANALYST, VIEWER, Principal, require_role
 from app.database import get_db
@@ -35,6 +35,13 @@ class Decision(BaseModel):
 class AssessRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    provider: Literal["offline-rules", "anthropic", "ollama"] = "offline-rules"
+
+
+class ChatRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    question: str = Field(min_length=3, max_length=chat_service.MAX_QUESTION_CHARS)
     provider: Literal["offline-rules", "anthropic", "ollama"] = "offline-rules"
 
 
@@ -133,3 +140,26 @@ def decide_recommendation(rec_id: str, body: Decision, db: Session = Depends(get
                           who: Principal = Depends(require_role(ADMIN))):
     rec = _guard(lambda: ai_service.decide(db, rec_id, approve=body.approve, note=body.note, actor=who.username))
     return {**ai_service.to_dict(db, rec, full=False), "message": "Decision recorded. No change has been applied to any system."}
+
+
+# ------------------------------- chat (RAG Q&A) -------------------------------
+@router.post("/chat")
+def chat(body: ChatRequest, db: Session = Depends(get_db), who: Principal = Depends(require_role(VIEWER))):
+    """Grounded Q&A over recorded data and approved reference documents. Stateless; changes nothing.
+
+    `offline-rules` (default) is deterministic and sends nothing anywhere, so a viewer may use it. A model provider sends the
+    fact base and retrieved passages to that model, so it needs the analyst role and must be enabled by an operator.
+    """
+    if body.provider != "offline-rules":
+        if not who.roles & {ANALYST, ADMIN}:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "model-backed chat needs the analyst or admin role")
+        if body.provider == "anthropic" and not ai_providers.external_enabled():
+            raise HTTPException(status.HTTP_403_FORBIDDEN,
+                                "external AI provider is disabled; an operator must set PQC_AI_EXTERNAL_ENABLED=true")
+        if body.provider == "ollama" and not ai_providers.local_enabled():
+            raise HTTPException(status.HTTP_403_FORBIDDEN,
+                                "local AI provider is disabled; an operator must set PQC_AI_LOCAL_ENABLED=true")
+    try:
+        return chat_service.ask(db, body.question, body.provider, who.username)
+    except chat_service.ChatError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from None

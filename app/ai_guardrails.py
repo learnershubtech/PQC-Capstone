@@ -62,6 +62,28 @@ def _negated(text: str, start: int) -> bool:
     return any(n in window for n in _NEGATIONS)
 
 
+def text_violations(text: str, known_identifiers: set[str], catalogue_names: set[str]) -> list[str]:
+    """Wording and reference checks shared by every AI output (assessments and chat): overclaims, implied automatic
+    change, links/markup, identifiers and algorithms that are not in the fact base or approved catalogue."""
+    v: list[str] = []
+    lowered = text.lower()
+    for phrase in _BANNED:
+        for m in re.finditer(re.escape(phrase), lowered):
+            if not _negated(lowered, m.start()):
+                v.append(f"overclaim: '{phrase}'")
+    if _AUTO_ACTION.search(text):
+        v.append("implies an automatic change; all changes require human approval")
+    if _URL.search(text):
+        v.append("contains a link, image or markup that is not allowed")
+    for ident in _IDENT.findall(text):
+        if ident not in known_identifiers and ident not in catalogue_names and not _ALLOWED_EXTRA_IDENTS.match(ident):
+            v.append(f"unknown identifier '{ident}' (not in the fact base)")
+    for algo in _ALGO.findall(text):
+        if algo not in catalogue_names and not any(n.startswith(algo) for n in catalogue_names):
+            v.append(f"algorithm '{algo}' is not in the approved algorithm catalogue")
+    return v
+
+
 def validate(raw: object, ctx: AssessmentContext, passages: list[Passage]) -> tuple[AiOutput | None, list[str]]:
     """Return (validated output or None, violations)."""
     try:
@@ -97,19 +119,5 @@ def validate(raw: object, ctx: AssessmentContext, passages: list[Passage]) -> tu
 
     names = {c["name"] for c in ctx.catalogue}
     for text in out.text_fields():
-        lowered = text.lower()
-        for phrase in _BANNED:
-            for m in re.finditer(re.escape(phrase), lowered):
-                if not _negated(lowered, m.start()):
-                    v.append(f"overclaim: '{phrase}'")
-        if _AUTO_ACTION.search(text):
-            v.append("implies an automatic change; all changes require human approval")
-        if _URL.search(text):
-            v.append("contains a link, image or markup that is not allowed")
-        for ident in _IDENT.findall(text):
-            if ident not in ctx.known_identifiers and ident not in names and not _ALLOWED_EXTRA_IDENTS.match(ident):
-                v.append(f"unknown identifier '{ident}' (not in the fact base)")
-        for algo in _ALGO.findall(text):
-            if algo not in names and not any(n.startswith(algo) for n in names):
-                v.append(f"algorithm '{algo}' is not in the approved algorithm catalogue")
+        v.extend(text_violations(text, ctx.known_identifiers, names))
     return (out if not v else None), sorted(set(v))

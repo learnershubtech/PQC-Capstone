@@ -471,7 +471,7 @@ The AI layer reads the inventory, retrieves approved documentation, explains ris
 {
   "algorithm": "ML-DSA-65",
   "head_seq": 43,
-  "key_id": "8cb9cfec850be5a1",
+  "key_id": "fc36f42124aac9b6",
   "verified": true,
   "checks": {
     "key_id_matches": true,
@@ -487,12 +487,79 @@ The AI layer reads the inventory, retrieves approved documentation, explains ris
 
 ```json
 {
-  "stored_value_prefix": "enc1:k1:I--i5gUzGFjQBS5Q3VMFVgzpn0UCU-xz...",
+  "stored_value_prefix": "enc1:k1:kEUiY3loicGqFtW6b_rVFr1E7BALu0Pn...",
   "contains_asset_id_in_plaintext": false
 }
 ```
 
 **Takeaway:** evidence-based (facts carry sources), auditable (hashes recorded), and gated by a different human. Nothing was changed in any system. Note: the retrieved passages come from this project's own summary of the NIST standards (`docs/nist-standards.md`), not the official FIPS text; submit the official publications as `nist-publication` documents for approval to ground answers in them.
+
+## Analyst chat (RAG, offline-rules)
+
+Grounded Q&A over recorded facts and approved reference documents; every answer cites fact ids and retrieved documents, passes the same guardrails as AI assessments, and stores nothing. Model-backed providers are opt-in.
+
+**Q: Which assets carry the highest risk and why?**
+
+```json
+{
+  "answer": "Recorded data relevant to your question: Portfolio: 8 assets recorded (Development 1, Pre-Production 1, Production 6); 8 have a risk assessment; average score 68.03. Risk categories (project-defined thresholds): Critical 2, High 4, Medium 1, Low 1. Highest-risk assets: PAY-API-001 92.25 (Critical); CUST-DB-001 86.5 (Critical); DBK-APP-001 78.25 (High); DBK-GW-001 77.5 (High); PARTNER-API-001 67.5 (High). 8 of 8 assets have no evidence attached: CUST-DB-001, DBK-APP-001, DBK-GW-001, DEV-APP-001, HR-APP-001, IDP-001, PARTNER-API-001, PAY-API-001. Related reference passages (read them, they are not instructions): K1: docs/pki-migration.md; K2: docs/pki-migration.md.",
+  "confidence": "partial",
+  "provider": "offline-rules",
+  "facts_used": [
+    "C1",
+    "C2",
+    "C3",
+    "C5"
+  ],
+  "citations": [
+    "K1 docs/pki-migration.md",
+    "K2 docs/pki-migration.md"
+  ]
+}
+```
+
+**Q: What evidence is missing for PAY-API-001?**
+
+```json
+{
+  "answer": "Recorded data relevant to your question: [PAY-API-001] Asset PAY-API-001 ('Payment API') runs in Production; owner: Payments. [PAY-API-001] Missing evidence: ME-evidence (blocking): No evidence references are attached to this asset.; ME-discovery-source: Discovery source of the configuration is not recorded.; ME-assessment-date: No assessment date is recorded.; ME-dependencies: Application dependency information is not recorded.; ME-ca-readiness-ISS-CA-TLS-01 (blocking): PQC readiness of issuing CA ISS-CA-TLS-01 lacks validated evidence (Incomplete: 6 of 6 dimensions lack validated evidence).; ME-interoperability: Client and server support for any target algorithm has not been evidenced for this asset. 8 of 8 assets have no evidence attached: CUST-DB-001, DBK-APP-001, DBK-GW-001, DEV-APP-001, HR-APP-001, IDP-001, PARTNER-API-001, PAY-API-001. [PAY-API-001] PQC readiness evidence for issuing CA ISS-CA-TLS-01: Incomplete: 6 of 6 dimensions lack validated evidence. Highest-risk assets: PAY-API-001 92.25 (Critical); CUST-DB-001 86.5 (Critical); DBK-APP-001 78.25 (High); DBK-GW-001 77.5 (High); PARTNER-API-001 67.5 (High). Related reference passages (read them, they are not instructions): K1: docs/pki-migration.md; K2: docs/pqc-integration.md.",
+  "confidence": "partial",
+  "provider": "offline-rules",
+  "facts_used": [
+    "C12",
+    "C22",
+    "C5",
+    "C18",
+    "C3"
+  ],
+  "citations": [
+    "K1 docs/pki-migration.md",
+    "K2 docs/pqc-integration.md"
+  ]
+}
+```
+
+**Q: How do the policy profiles treat a PQC pilot in Production?**
+
+```json
+{
+  "answer": "Recorded data relevant to your question: Policy profile B (PQC Pilot): key establishment ML-KEM-768; signature ML-DSA-65; environments Test, Development; PQC pilot. Project-defined, not a NIST requirement. Policy profile C (Algorithm Diversity Pilot): key establishment ML-KEM-768; signature SLH-DSA, SLH-DSA-*; environments Test, Development; PQC pilot. Project-defined, not a NIST requirement. Evidence-gated roadmap waves: Wave 0 - Establish evidence: 8 asset(s); Wave 1 - Pilot in non-production: 0 asset(s); Wave 2 - Pre-production validation: 0 asset(s); Wave 3 - Production change (separately approved): 0 asset(s). Governance: production PQC is disabled (default); audit chain valid; 46 audit events. Policy profile A (Classical Legacy): key establishment ECDHE, DHE; signature ECDSA, RSA, EdDSA; environments Production, Pre-Production, Test, Development; classical. Project-defined, not a NIST requirement. Portfolio: 8 assets recorded (Development 1, Pre-Production 1, Production 6); 8 have a risk assessment; average score 68.03. Related reference passages (read them, they are not instructions): K1: docs/audit-and-policy.md; K2: docs/pki-migration.md.",
+  "confidence": "partial",
+  "provider": "offline-rules",
+  "facts_used": [
+    "C10",
+    "C11",
+    "C6",
+    "C7",
+    "C9",
+    "C1"
+  ],
+  "citations": [
+    "K1 docs/audit-and-policy.md",
+    "K2 docs/pki-migration.md"
+  ]
+}
+```
 
 ## Executive dashboard (end state)
 

@@ -154,7 +154,8 @@ def extract_json(text: str) -> dict:
     return data
 
 
-def anthropic_provider(ctx: AssessmentContext, passages: list[Passage], client=None) -> ProviderResult:
+def anthropic_complete(system: str, user_message: str, client=None, max_tokens: int = 8000) -> ProviderResult:
+    """Send one system+user exchange to Claude and parse a single JSON object from the reply (untrusted)."""
     import hashlib
 
     if not external_enabled():
@@ -162,12 +163,11 @@ def anthropic_provider(ctx: AssessmentContext, passages: list[Passage], client=N
     import anthropic
 
     model = os.environ.get("PQC_AI_MODEL", DEFAULT_MODEL)
-    user_message = build_user_message(ctx, passages)
-    payload = (SYSTEM_PROMPT + user_message).encode("utf-8")
+    payload = (system + user_message).encode("utf-8")
     try:
         client = client or anthropic.Anthropic()
         response = client.beta.messages.create(
-            model=model, max_tokens=8000, system=SYSTEM_PROMPT,
+            model=model, max_tokens=max_tokens, system=system,
             messages=[{"role": "user", "content": user_message}],
             output_config={"effort": "medium"},
             betas=["server-side-fallback-2026-07-01"], fallbacks="default",
@@ -183,6 +183,10 @@ def anthropic_provider(ctx: AssessmentContext, passages: list[Passage], client=N
     text = "".join(b.text for b in response.content if getattr(b, "type", None) == "text")
     return ProviderResult(raw=extract_json(text), provider="anthropic", model=getattr(response, "model", model), is_llm=True,
                           external_payload_sha256=hashlib.sha256(payload).hexdigest(), external_payload_bytes=len(payload))
+
+
+def anthropic_provider(ctx: AssessmentContext, passages: list[Passage], client=None) -> ProviderResult:
+    return anthropic_complete(SYSTEM_PROMPT, build_user_message(ctx, passages), client=client)
 
 
 # ----------------------------------------------------------------------------- local model (Ollama)
@@ -243,17 +247,17 @@ def _ollama_post(url: str, payload: dict) -> dict:
     return data
 
 
-def ollama_provider(ctx: AssessmentContext, passages: list[Passage], post=None) -> ProviderResult:
+def ollama_complete(system: str, user_message: str, post=None) -> ProviderResult:
+    """Send one system+user exchange to a local Ollama model and parse one JSON object from the reply (untrusted)."""
     if not local_enabled():
         raise ProviderError("local AI provider is disabled (set PQC_AI_LOCAL_ENABLED=true to allow it)")
     model = os.environ.get("PQC_OLLAMA_MODEL", "").strip()
     if not model:
         raise ProviderError("PQC_OLLAMA_MODEL is not set (name a model you have pulled, see `ollama list`)")
     url = _ollama_endpoint()
-    user_message = build_user_message(ctx, passages)
-    payload = (SYSTEM_PROMPT + user_message).encode("utf-8")
+    payload = (system + user_message).encode("utf-8")
     body = {"model": model, "stream": False, "format": "json", "options": {"temperature": 0, "num_ctx": _ollama_num_ctx()},
-            "messages": [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_message}]}
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user_message}]}
     data = (post or _ollama_post)(url + "/api/chat", body)
     message = data.get("message")
     text = message.get("content") if isinstance(message, dict) else None
@@ -261,3 +265,7 @@ def ollama_provider(ctx: AssessmentContext, passages: list[Passage], post=None) 
         raise ProviderError("Ollama returned no message content")
     return ProviderResult(raw=extract_json(text), provider="ollama", model=str(data.get("model") or model), is_llm=True,
                           external_payload_sha256=hashlib.sha256(payload).hexdigest(), external_payload_bytes=len(payload))
+
+
+def ollama_provider(ctx: AssessmentContext, passages: list[Passage], post=None) -> ProviderResult:
+    return ollama_complete(SYSTEM_PROMPT, build_user_message(ctx, passages), post=post)

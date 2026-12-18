@@ -260,6 +260,16 @@ md("**Takeaway:** evidence-based (facts carry sources), auditable (hashes record
 
 # ---------------------------------------------------------------- dashboard
 act("viewer1", "viewer")
+chat_qa = []
+for q in ("Which assets carry the highest risk and why?", "What evidence is missing for PAY-API-001?",
+          "How do the policy profiles treat a PQC pilot in Production?"):
+    r = ok(client.post("/ai/chat", json={"question": q, "provider": "offline-rules"}))
+    chat_qa.append({"question": q, **r})
+md("## Analyst chat (RAG, offline-rules)\n\nGrounded Q&A over recorded facts and approved reference documents; every answer cites fact ids "
+   "and retrieved documents, passes the same guardrails as AI assessments, and stores nothing. Model-backed providers are opt-in.\n")
+for item in chat_qa:
+    show("Q: " + item["question"], {"answer": item["answer"], "confidence": item["confidence"], "provider": item["provider"],
+                                    "facts_used": [f["id"] for f in item["facts_used"]], "citations": [c["id"] + " " + c["title"] for c in item["citations"]]})
 dash = ok(client.get("/portfolio/dashboard"))
 md("## Executive dashboard (end state)\n\nSee `docs/demo/dashboard.html` (static, generated from `GET /portfolio/dashboard`).\n")
 show("Headline", {"headline": dash["headline"], "risk_by_category": dash["risk"]["by_category"],
@@ -269,6 +279,6 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 
 
-page = build_dashboard_page(dash, road, ok(client.get("/assets?limit=200")), load_profiles(), policy_evaluate)
+page = build_dashboard_page(dash, road, ok(client.get("/assets?limit=200")), load_profiles(), policy_evaluate, chat_qa)
 (OUT / "dashboard.html").write_text(page, encoding="utf-8")
 print("wrote", OUT / "scenarios.md", "and", OUT / "dashboard.html")

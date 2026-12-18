@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CSS = """
 :root{--ink:#16202e;--mute:#566377;--bg:#eef1f6;
 --indigo:#3b4cca;--indigo-t:#e8eafc;--teal:#0f766e;--teal-t:#dff4f1;--violet:#6d3fc0;--violet-t:#efe8fb;
---blue:#1769aa;--blue-t:#e1eefa;--green:#2f7d32;--green-t:#e5f3e5;--slate:#475569;--slate-t:#e9edf2;
+--rose:#b02a6b;--rose-t:#fbe6f0;--blue:#1769aa;--blue-t:#e1eefa;--green:#2f7d32;--green-t:#e5f3e5;--slate:#475569;--slate-t:#e9edf2;
 --crit:#b3261e;--high:#d9480f;--med:#b7791f;--low:#2f7d32}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
 header{background:linear-gradient(120deg,#1b2559,#3b4cca 55%,#0f766e);color:#fff;padding:1.4rem 2rem}
@@ -31,6 +31,7 @@ main{max-width:1280px;margin:0 auto;padding:1.2rem}
 .teal>h2{background:var(--teal)}.teal>.body{background:var(--teal-t)}
 .violet>h2{background:var(--violet)}.violet>.body{background:var(--violet-t)}
 .blue>h2{background:var(--blue)}.blue>.body{background:var(--blue-t)}
+.rose>h2{background:var(--rose)}.rose>.body{background:var(--rose-t)}
 .green>h2{background:var(--green)}.green>.body{background:var(--green-t)}
 .slate>h2{background:var(--slate)}.slate>.body{background:var(--slate-t)}
 .risk>h2{background:linear-gradient(90deg,var(--crit),var(--high),var(--med),var(--low))}
@@ -50,6 +51,9 @@ th,td{padding:.35rem .5rem;border-bottom:1px solid #e3e7ee;text-align:left;verti
 .pol td.cell{text-align:center;font-weight:700;cursor:help}
 .cell.y{background:#cdebd0;color:#1e5a21}.cell.n{background:#f4d6d3;color:#7a1f19}
 .legend{color:var(--mute);font-size:.82rem;margin:.4rem 0 0}
+details.qa{background:#fff;border:1px solid #ecc3d8;border-radius:8px;padding:.5rem .75rem;margin:.45rem 0}
+details.qa summary{cursor:pointer;font-weight:700}details.qa p{margin:.4rem 0}code,pre{background:#f1f3f7;border-radius:4px;padding:.1rem .3rem}
+pre{padding:.5rem .7rem;overflow:auto}
 ul.cav{margin:.2rem 0 0 1.1rem;padding:0}footer{max-width:1280px;margin:0 auto;padding:0 1.2rem 2rem;color:var(--mute);font-size:.82rem}
 """
 
@@ -90,7 +94,7 @@ def policy_matrix(assets, profiles, evaluate, production_pqc_enabled):
     return f'<table class="pol"><thead><tr><th>Asset (current state)</th>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table>', fit
 
 
-def build(dash, road, assets, profiles, evaluate):
+def build(dash, road, assets, profiles, evaluate, chat_qa=()):
     risk, gov, inv, pki = dash["risk"], dash["governance"], dash["inventory"], dash["pki"]
     hndl = dash["harvest_now_decrypt_later"]["flagged_assets"]
     total = inv["total_assets"] or 1
@@ -167,6 +171,19 @@ def build(dash, road, assets, profiles, evaluate):
     dep_html = (f"<p style='margin:.1rem 0'><b>{dep['recorded_edges']}</b> recorded edges · cycles: <b>{len(dep['circular_dependencies'])}</b></p>"
                 f"<p style='margin:.2rem 0'>Most depended on: {e(most)}</p><p class='legend'>{e(dep['note'])}</p>")
 
+    qa_items = "".join(
+        f"<details class='qa'{' open' if i == 0 else ''}><summary>{e(q['question'])}</summary><p>{e(q['answer'])}</p>"
+        f"<p class='legend'>Confidence: <b>{e(q['confidence'])}</b> · provider: {e(q['provider'])}"
+        f"{' (no LLM)' if not q['is_llm'] else ''} · facts: {e(', '.join(f['id'] for f in q['facts_used']))}"
+        f"{' · references: ' + e(', '.join(c['id'] + ' ' + c['title'] for c in q['citations'])) if q['citations'] else ''}</p></details>"
+        for i, q in enumerate(chat_qa))
+    chat_html = (qa_items or "<p>No recorded questions.</p>") + (
+        "<p class='legend'>Recorded from <code>POST /ai/chat</code> with the offline provider (deterministic, sends nothing "
+        "anywhere). Answers cite fact ids and approved reference documents, pass the same guardrails as AI assessments, and are "
+        "not stored. This static page cannot take new questions; ask live with <code>python scripts/chat_cli.py</code>. "
+        "Model-backed answers (Claude, or a local Ollama model) are opt-in and fall back to this provider when the guardrails "
+        "reject them.</p>")
+
     cav = "<ul class='cav'>" + "".join(f"<li>{e(c)}</li>" for c in dash["caveats"]) + "</ul>"
 
     body = "".join([
@@ -177,6 +194,7 @@ def build(dash, road, assets, profiles, evaluate):
         pane("Harvest-now-decrypt-later", "violet", "s5", hndl_html + f"<h3 style='margin:.8rem 0 .2rem;font-size:.9rem'>Dependencies</h3>{dep_html}"),
         pane("Evidence-gated roadmap", "blue", "s6", road_html),
         pane("Governance controls", "green", "s6", gov_html),
+        pane("Analyst chat · RAG over recorded facts and approved documents", "rose", "s12", chat_html),
         pane("Caveats and limits", "slate", "s12", cav),
     ])
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
