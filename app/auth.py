@@ -94,7 +94,7 @@ def get_current_principal(
         )
     except jwt.PyJWTError:
         # Do not leak why validation failed.
-        raise _unauthorised("invalid or expired token")
+        raise _unauthorised("invalid or expired token") from None
     roles = frozenset(claims.get("realm_access", {}).get("roles", []))
     return Principal(
         subject=claims["sub"],

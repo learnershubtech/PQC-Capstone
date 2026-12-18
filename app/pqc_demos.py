@@ -8,7 +8,7 @@ or production readiness. Key material and shared secrets are never returned or l
 import hmac
 import os
 import socket
-import subprocess
+import subprocess  # nosec B404
 import tempfile
 import time
 from contextlib import contextmanager
@@ -298,7 +298,7 @@ def tls_check(kex_group: str, certificate_algorithm: str) -> dict:
         sig_alg = next((ln.split(":", 1)[1].strip() for ln in cert_text.splitlines()
                         if "Signature Algorithm" in ln), "unknown")
         port = _free_port()
-        server = subprocess.Popen(
+        server = subprocess.Popen(  # nosec B603
             [prov.openssl_bin(), "s_server", "-accept", f"127.0.0.1:{port}", "-cert", "c.pem", "-key", "k.pem",
              "-tls1_3", "-groups", kex_group, "-naccept", "1", "-quiet"],
             cwd=d, env={"PATH": os.environ.get("PATH", ""), "HOME": d, "OPENSSL_CONF": os.devnull},

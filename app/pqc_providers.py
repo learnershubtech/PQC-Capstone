@@ -16,9 +16,8 @@ and every call has a timeout. Binary location can be pinned with PQC_OPENSSL_BIN
 import importlib.metadata
 import importlib.util
 import os
-import re
 import shutil
-import subprocess
+import subprocess  # nosec B404
 import tempfile
 from functools import lru_cache
 
@@ -54,7 +53,7 @@ def cryptography_algorithms() -> dict:
         try:
             cls.generate()
             working[name] = cls
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # nosec B112
             continue
     return working
 
@@ -72,8 +71,9 @@ def run_openssl(args: list[str], *, cwd: str, timeout: int = OPENSSL_TIMEOUT_S, 
         raise ProviderError("openssl executable not found")
     env = {"PATH": os.environ.get("PATH", ""), "HOME": cwd, "OPENSSL_CONF": os.devnull}
     try:
-        proc = subprocess.run([binary, *args], cwd=cwd, env=env, capture_output=True, text=True,
-                              timeout=timeout, stdin=stdin, check=False)
+        # nosec B603
+        proc = subprocess.run([binary, *args], cwd=cwd, env=env, capture_output=True,  # nosec B603
+                              text=True, timeout=timeout, stdin=stdin, check=False)
     except subprocess.TimeoutExpired as exc:
         raise ProviderError(f"openssl {args[0]} timed out") from exc
     if check and proc.returncode != 0:

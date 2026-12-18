@@ -16,21 +16,24 @@
   demonstrations, cross-front-end check, real loopback TLS 1.3 PQC handshakes, indicative benchmarks, interoperability matrix.
 - Phase 7 – AI-Assisted Assessment: approved-only RAG knowledge base with injection scanning, fact/assumption/
   recommendation separation, guardrails, offline-rules + opt-in Claude provider, human approval with separation of duties.
+- Phase 8 – DevSecOps: ruff/bandit/pip-audit/coverage gates (`scripts/check.sh`), security headers and rate limiting,
+  hardened non-root Docker image (built, run and Trivy-scanned locally), GitHub Actions CI/CodeQL/Dependabot (not yet run on GitHub).
 
 ## In progress
-- Awaiting confirmation to start Phase 8 (DevSecOps).
+- Awaiting confirmation to start Phase 9 (Enterprise Portfolio).
 
 ## Outstanding issues / decisions
 - Python 3.14 is in use; re-verify pins if the team standardises on another version.
-- Rate limiting not yet implemented. Authentication verified against live Keycloak 26.0.8 (dev mode) on 2026-12-18.
+- Authentication verified against live Keycloak 26.0.8 (dev mode) on 2026-12-18.
 - All data is synthetic.
 - No audit trail for asset changes/imports yet (Phase 4).
 - No PUT/DELETE for assets yet; no dashboard yet (Phase 3).
 - CSV upload has no malware scanning; table creation uses create_all (no migrations).
 - Audit: no signed checkpoints, DB-level immutability or log shipping (see docs/audit-and-policy.md).
-- Policy approval references are recorded, not verified. Rate limiting still not implemented.
+- Policy approval references are recorded, not verified.
 - Evidence is a reference only; no file upload or content verification.
 - PKI data is manually entered/asset-linked; no CA connectors, certificate parsing or scanning. scripts/load_sample_pki.py not run against a live server.
 - PQC: liboqs not installed (no independent cross-check, no ACVP vectors); OpenSSL CLI required for SLH-DSA/ML-KEM-512; FIPS-validated module status not assessed.
-- PQC endpoints use an in-process lock, not real rate limiting.
+- Rate limiting is per-process and fixed-window (see docs/devsecops.md); PQC endpoints also use an in-process lock.
 - AI: Claude provider tested with a stand-in client only (no live call, model quality unmeasured); no official NIST text bundled; BM25 only (no embeddings).
+- DevSecOps: GitHub workflows never executed (action versions unverified, not SHA-pinned); ~44 unfixed HIGH base-OS findings in the image; no signing/provenance, DAST or deployment pipeline.

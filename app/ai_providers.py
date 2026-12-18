@@ -61,7 +61,7 @@ def offline_rules(ctx: AssessmentContext, passages: list[Passage]) -> ProviderRe
     risk_text = (
         f"{facts[risk_f[0]].statement} " if risk_f else "No risk assessment exists yet, so priority is unknown. "
     ) + (
-        f"The recorded configuration uses quantum-vulnerable public-key algorithms, which is the reason this asset belongs in migration planning. "
+        "The recorded configuration uses quantum-vulnerable public-key algorithms, which is the reason this asset belongs in migration planning. "
         if "yes" in facts[vuln_f].statement else
         "The recorded configuration shows no quantum-vulnerable public-key algorithm, but that is an unverified inventory entry. "
     ) + "Scores are project-defined assumptions supplied by the asset owner."

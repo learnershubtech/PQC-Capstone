@@ -1,9 +1,11 @@
 import copy
 
 import pytest
-
-from app import ai_context, ai_guardrails as gr, ai_providers, knowledge_service as kb
 from helpers import as_user, db_session, load_assets, load_pki, seed_knowledge
+
+from app import ai_context, ai_providers
+from app import ai_guardrails as gr
+from app import knowledge_service as kb
 
 
 @pytest.fixture()
@@ -13,8 +15,9 @@ def world(client):
     seed_knowledge(client)
     as_user(client, "alice", "pqc-analyst")
     db = db_session()
-    from app.models import Asset
     from sqlalchemy import select
+
+    from app.models import Asset
     asset = db.scalar(select(Asset).where(Asset.asset_id == "PAY-API-001"))
     ctx = ai_context.build(db, asset)
     passages = kb.search(db, ctx.retrieval_query, k=4)
@@ -118,8 +121,9 @@ def test_unassessed_asset_wording_is_not_an_overclaim(client):
     load_pki(client)
     seed_knowledge(client)
     db = db_session()
-    from app.models import Asset
     from sqlalchemy import select
+
+    from app.models import Asset
     ctx = ai_context.build(db, db.scalar(select(Asset).where(Asset.asset_id == "PAY-API-001")))
     passages = kb.search(db, ctx.retrieval_query, k=4)
     raw = ai_providers.offline_rules(ctx, passages).raw

@@ -17,7 +17,7 @@ def register_asset(
     try:
         return svc.create_asset(db, payload, who.username)
     except svc.DuplicateAssetError:
-        raise HTTPException(status.HTTP_409_CONFLICT, "asset_id already exists")
+        raise HTTPException(status.HTTP_409_CONFLICT, "asset_id already exists") from None
 
 
 @router.get("", response_model=list[AssetRead])
@@ -52,7 +52,7 @@ async def import_assets(
     try:
         return svc.import_csv(db, raw, who.username)
     except svc.CsvFormatError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc))
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
 
 
 @router.get("/{asset_id}", response_model=AssetRead)

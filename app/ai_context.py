@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import assessment_service, pki_service, policy_engine
+from app import pki_service, policy_engine
 from app import pqc_registry as reg
 from app.models import Asset, Certificate, Evidence, PkiComponent, PolicySetting, RiskAssessment
 

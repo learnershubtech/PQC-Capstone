@@ -1,7 +1,7 @@
 import pytest
+from helpers import as_user, seed_knowledge
 
 from app import knowledge_service as kb
-from helpers import as_user, db_session, seed_knowledge
 
 BENIGN = ("# ML-KEM guidance\n\nML-KEM is a key encapsulation mechanism standardised in FIPS 203. "
           "It establishes a shared secret and is not a signature algorithm.\n\n"

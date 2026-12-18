@@ -3,11 +3,12 @@ from types import SimpleNamespace
 
 import anthropic
 import pytest
-
-from app import ai_context, ai_providers, knowledge_service as kb
-from app.models import Asset
 from helpers import as_user, db_session, load_assets, load_pki, seed_knowledge
 from sqlalchemy import select
+
+from app import ai_context, ai_providers
+from app import knowledge_service as kb
+from app.models import Asset
 
 
 @pytest.fixture()

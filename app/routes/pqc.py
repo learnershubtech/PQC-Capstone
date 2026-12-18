@@ -2,12 +2,14 @@
 import threading
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app import audit_service as audit
-from app import pqc_bench, pqc_demos, pqc_matrix, pqc_providers as prov, pqc_registry as reg
+from app import pqc_bench, pqc_demos, pqc_matrix
+from app import pqc_providers as prov
+from app import pqc_registry as reg
 from app.auth import ANALYST, VIEWER, Principal, require_role
 from app.database import get_db
 
@@ -63,7 +65,7 @@ def _exclusive(call):
     try:
         return call()
     except pqc_demos.DemoUnavailable as exc:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc))
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
     finally:
         _busy.release()
 

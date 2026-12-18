@@ -6,7 +6,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import ai_providers, ai_service, knowledge_service as kb
+from app import ai_providers, ai_service
+from app import knowledge_service as kb
 from app.auth import ADMIN, ANALYST, VIEWER, Principal, require_role
 from app.database import get_db
 from app.models import AiRecommendation, Asset, KnowledgeDocument
@@ -51,9 +52,9 @@ def _guard(call):
     try:
         return call()
     except (kb.NotFound, ai_service.NotFound) as exc:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc))
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from None
     except (kb.KnowledgeError, ai_service.AiError) as exc:
-        raise HTTPException(status.HTTP_409_CONFLICT, str(exc))
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from None
 
 
 # ------------------------------- knowledge base -------------------------------

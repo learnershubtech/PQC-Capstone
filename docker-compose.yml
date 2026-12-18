@@ -11,3 +11,28 @@ services:
       - "127.0.0.1:8080:8080"
     volumes:
       - ./keycloak/pqc-capstone-realm.json:/opt/keycloak/data/import/pqc-capstone-realm.json:ro
+
+  # The API container. LOCAL DEVELOPMENT wiring: tokens issued via http://localhost:8080 carry that issuer,
+  # while the API fetches signing keys over the compose network.
+  api:
+    build: .
+    depends_on:
+      - keycloak
+    environment:
+      KEYCLOAK_ISSUER: http://localhost:8080/realms/pqc-capstone
+      KEYCLOAK_AUDIENCE: pqc-api
+      KEYCLOAK_JWKS_URL: http://keycloak:8080/realms/pqc-capstone/protocol/openid-connect/certs
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - api-data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  api-data:

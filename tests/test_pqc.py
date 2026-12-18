@@ -4,7 +4,9 @@ import threading
 import pytest
 
 from app import pqc_demos as demos
-from app import pqc_matrix, pqc_providers as prov, pqc_registry as reg
+from app import pqc_matrix
+from app import pqc_providers as prov
+from app import pqc_registry as reg
 from app.routes import pqc as pqc_routes
 
 HAVE_OPENSSL = bool(prov.openssl_algorithms())

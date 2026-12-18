@@ -9,7 +9,8 @@ import statistics
 import sys
 import time
 
-from cryptography.hazmat.primitives import hashes, serialization as ser
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives import serialization as ser
 from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa, x25519
 
 from app import pqc_demos as demos
@@ -66,7 +67,7 @@ def bench_classical(iterations: int) -> list[dict]:
         "algorithm": "X25519 (ECDH key agreement)", "provider": "cryptography", "iterations": n,
         "timings_ms": {"keygen": _time(x25519.X25519PrivateKey.generate, n),
                        "exchange": _time(lambda: a.exchange(b.public_key()), n)},
-        "sizes_bytes": {"public_key": len(a.public_key().public_bytes_raw()), "shared_secret": 32},
+        "sizes_bytes": {"public_key": len(a.public_key().public_bytes_raw()), "shared_secret": 32},  # nosec B105
         "includes_process_spawn_overhead": False,
     })
 

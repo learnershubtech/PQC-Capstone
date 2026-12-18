@@ -1,0 +1,14 @@
+target-version = "py312"
+line-length = 130
+
+[lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = [
+  "B008",   # FastAPI Depends()/Query() in defaults is the framework idiom
+  "E501",   # line length is a style matter, not enforced
+  "E702",   # compact one-line statements in the demo tables
+  "UP042",  # str+Enum -> StrEnum changes str() behaviour; not worth the risk
+]
+
+[lint.per-file-ignores]
+"tests/*" = ["E501", "B017"]

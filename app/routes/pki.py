@@ -8,8 +8,16 @@ from app.auth import ANALYST, VIEWER, Principal, require_role
 from app.database import get_db
 from app.models import Certificate, CertificateProfile, PkiComponent, TrustRelationship
 from app.schemas import (
-    CertificateCreate, CertificateRead, PkiAssessment, PkiComponentCreate, PkiComponentRead,
-    ProfileCreate, ProfileRead, ReadinessCreate, TrustCreate, TrustRead,
+    CertificateCreate,
+    CertificateRead,
+    PkiAssessment,
+    PkiComponentCreate,
+    PkiComponentRead,
+    ProfileCreate,
+    ProfileRead,
+    ReadinessCreate,
+    TrustCreate,
+    TrustRead,
 )
 
 router = APIRouter(prefix="/pki", tags=["pki"])
@@ -19,9 +27,9 @@ def _guard(call):
     try:
         return call()
     except svc.NotFound as exc:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc))
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from None
     except svc.PkiError as exc:
-        raise HTTPException(status.HTTP_409_CONFLICT, str(exc))
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from None
 
 
 @router.post("/components", response_model=PkiComponentRead, status_code=201)

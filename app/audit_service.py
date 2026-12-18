@@ -14,7 +14,7 @@ LIMITATIONS (also documented in docs/audit-and-policy.md):
 import hashlib
 import json
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import event, select
 from sqlalchemy.orm import Session
@@ -42,7 +42,7 @@ def record(db: Session, *, actor: str, action: str, entity_type: str, entity_id:
     last = db.scalars(select(AuditEvent).order_by(AuditEvent.seq.desc()).limit(1)).first()
     seq = (last.seq + 1) if last else 1
     prev_hash = last.hash if last else GENESIS_HASH
-    occurred_at = datetime.now(timezone.utc).isoformat(timespec="microseconds")
+    occurred_at = datetime.now(UTC).isoformat(timespec="microseconds")
     details_json = json.dumps(details or {}, sort_keys=True, separators=(",", ":"))
     canonical = _canonical(seq, occurred_at, actor, action, entity_type, entity_id, details_json)
     ev = AuditEvent(

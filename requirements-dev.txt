@@ -1,0 +1,6 @@
+# Development / CI tooling (not installed in the runtime image)
+ruff==0.17.8
+bandit==1.9.4
+pip-audit==2.10.1
+pytest-cov==7.1.0
+coverage==7.18.0
