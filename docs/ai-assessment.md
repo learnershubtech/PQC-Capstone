@@ -84,6 +84,10 @@ The endpoint defaults to `http://127.0.0.1:11434` (`PQC_OLLAMA_URL`). A non-loop
 redirects, have a timeout and a response size cap. Each call is audited as `ai.local_model_call` with a SHA-256 and size of
 what was sent. Output goes through the same guardrails as Claude's; failure falls back to the offline rules.
 
+The request sets the context window explicitly (`PQC_OLLAMA_NUM_CTX`, default 8192) because Ollama's default of 4096 can silently
+truncate the start of a long prompt, where the instructions are. **The measurement below was taken BEFORE this setting existed**
+(default 4096 context; the prompts were about 3,000 tokens, close to the limit), so it may understate what the model can do.
+
 **Measured on 2026-12-19 (real calls, Apple-silicon laptop, `llama3.1:latest`, 4.9 GB):** 7 assessments across the four
 synthetic assets took 19-30 s each. **1 of 7 outputs passed the guardrails.** The rest were rejected, most often for
 omitting a blocking missing-evidence ID (`ME-evidence`) and once for a recommendation with no fact IDs, and the platform fell

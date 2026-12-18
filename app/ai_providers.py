@@ -211,6 +211,16 @@ def _ollama_endpoint() -> str:
     return url
 
 
+def _ollama_num_ctx() -> int:
+    """Context window sent to Ollama. Its default (often 4096) silently truncates the START of long prompts, which is where
+    the instructions are; the fact base plus retrieved passages is about 3,000 tokens, so ask for more."""
+    try:
+        value = int(os.environ.get("PQC_OLLAMA_NUM_CTX", "8192"))
+    except ValueError:
+        return 8192
+    return min(max(value, 2048), 32768)
+
+
 def _ollama_post(url: str, payload: dict) -> dict:
     """POST JSON, no proxies, no redirects, bounded response size. Returns the decoded JSON object."""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
@@ -242,7 +252,7 @@ def ollama_provider(ctx: AssessmentContext, passages: list[Passage], post=None) 
     url = _ollama_endpoint()
     user_message = build_user_message(ctx, passages)
     payload = (SYSTEM_PROMPT + user_message).encode("utf-8")
-    body = {"model": model, "stream": False, "format": "json", "options": {"temperature": 0},
+    body = {"model": model, "stream": False, "format": "json", "options": {"temperature": 0, "num_ctx": _ollama_num_ctx()},
             "messages": [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_message}]}
     data = (post or _ollama_post)(url + "/api/chat", body)
     message = data.get("message")

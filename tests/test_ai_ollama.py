@@ -75,6 +75,7 @@ def test_valid_local_output_is_used_after_guardrails(local):
     url, body = calls[0]
     assert url == "http://127.0.0.1:11434/api/chat"
     assert body["model"] == "test-model:1b" and body["stream"] is False and body["options"]["temperature"] == 0
+    assert body["options"]["num_ctx"] == 8192
     assert body["messages"][0]["role"] == "system" and "untrusted" in body["messages"][0]["content"].lower()
 
 
@@ -217,3 +218,12 @@ def test_transport_uses_no_proxy_and_refuses_redirects(monkeypatch):
     assert {"ProxyHandler", "_NoRedirect"} <= kinds
     assert next(h for h in seen["h"] if type(h).__name__ == "ProxyHandler").proxies == {}
     assert ai_providers._NoRedirect().redirect_request(None, None, 302, "", {}, "http://evil.example") is None
+
+
+@pytest.mark.parametrize("value,expected", [(None, 8192), ("16384", 16384), ("100", 2048), ("999999", 32768), ("abc", 8192)])
+def test_context_window_is_explicit_and_bounded(monkeypatch, value, expected):
+    if value is None:
+        monkeypatch.delenv("PQC_OLLAMA_NUM_CTX", raising=False)
+    else:
+        monkeypatch.setenv("PQC_OLLAMA_NUM_CTX", value)
+    assert ai_providers._ollama_num_ctx() == expected
