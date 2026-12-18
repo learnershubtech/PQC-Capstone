@@ -55,3 +55,20 @@ the expected values.
 - Tokens are short-lived (5 min) and not revocable mid-lifetime without introspection.
 - No per-asset (row-level) authorisation yet; roles are coarse.
 - The API trusts the issuer URL from configuration; protect that setting.
+
+## Live verification of every endpoint (2026-12-19)
+`scripts/live_verify.py` was run against a real Keycloak 26.0.8 (dev mode, demo realm) and a separately started API
+(`KEYCLOAK_ISSUER` set, throwaway SQLite file, encryption key and checkpoint seed set). Tokens came from real
+password-grant calls for `viewer1`, `analyst1` and `admin1`.
+
+**Result: 89 of 89 checks passed; 57 of 57 routes in the server's own OpenAPI document were exercised.** This includes:
+no token and a malformed token -> 401; role boundaries (viewer/analyst/admin) -> 403 where expected; the sample scores
+(92.25 / 86.5 / 18.5) through live auth; a real loopback TLS 1.3 handshake with X25519MLKEM768 + ML-DSA-65; the
+hostile knowledge document quarantined; AI request by `analyst1` and approval by `admin1` (separation of duties under real
+identities); audit events recorded under the real usernames; an ML-DSA-65 checkpoint created and verified; and ciphertext
+(`enc1:`) confirmed in the database file.
+
+**What this does not show:** production Keycloak (HTTPS, a real IdP, MFA, token lifetimes); load, concurrency or
+long-running behaviour; the Claude provider path (not exercised, see `docs/ai-assessment.md`); the container image under
+Keycloak (the API ran as a local process). Re-run it after any change to auth or routes:
+`python scripts/live_verify.py [API_URL] [KEYCLOAK_URL]`.

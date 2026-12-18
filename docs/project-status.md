@@ -21,6 +21,7 @@
 - Phase 9 – Enterprise Portfolio: executive dashboard and evidence-gated roadmap APIs, scenarios A-E runner with generated
   output, all 20 architecture deliverables (architecture, threat model, control matrix, NIST mapping, roadmap, operations,
   presentation), and automated acceptance-criteria tests.
+- Live verification: all 57 routes (89 checks) passed against real Keycloak tokens via `scripts/live_verify.py` (2026-12-19).
 - Follow-up hardening (branch followups-gaps-and-verification): field-level AES-256-GCM encryption, signed ML-DSA-65
   audit checkpoints, structured dependency graph (see docs/hardening.md).
 
