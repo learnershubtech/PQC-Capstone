@@ -95,6 +95,22 @@ back to the offline rules each time with the reason recorded. Valid JSON came ba
 is not yet reliable for this task, and the guardrails are doing real work; a larger model, a better prompt, or a repair loop
 could change the result and was not tried. One machine, seven runs, no variance analysis: indicative only.
 
+**Model comparison, 2026-12-19 (same machine, 8192-token context, temperature 0, the four synthetic assets):**
+
+| | `llama3.1` (4.9 GB) | `qwen2.5:14b` (9 GB) |
+|---|---|---|
+| Accepted by guardrails | 2 of 8 runs = 1 of 4 distinct cases | 4 of 4 |
+| Time per assessment | 18-30 s | 75-103 s |
+| PAY-API-001 / DEV-APP-001 | rejected: omitted blocking missing evidence `ME-evidence` | accepted |
+| CUST-DB-001 | rejected: a recommendation had no `fact_ids` | accepted |
+| HR-APP-001 | accepted | accepted |
+
+Reading it honestly: at temperature 0 the repeat round reproduced the first exactly, so the sample is four cases, not eight. The
+`qwen2.5:14b` second round did not run (my test script's Keycloak token expired mid-run; not a model fault). Raising the context
+window from 4096 to 8192 did not rescue `llama3.1`, so its rejections are about instruction-following, not truncation. A larger
+model passed the guardrails more often at roughly four times the latency. Passing the guardrails means well-formed output that
+cites facts and includes the required evidence gaps; it does not show the advice is correct. Four cases, one machine: indicative only.
+
 **Claude path - verified partly:** a real call on 2026-12-19 reached the API and was rejected with HTTP 400 "credit balance too
 low" (the Console organization had no credits); the fallback to offline rules worked as designed. **Not verified live:** the Claude path is tested with a stand-in client only (request shape, parsing,
 guardrails, fallbacks). No real call was made, so model quality on this task is unmeasured.

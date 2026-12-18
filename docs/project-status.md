@@ -21,7 +21,7 @@
 - Phase 9 – Enterprise Portfolio: executive dashboard and evidence-gated roadmap APIs, scenarios A-E runner with generated
   output, all 20 architecture deliverables (architecture, threat model, control matrix, NIST mapping, roadmap, operations,
   presentation), and automated acceptance-criteria tests.
-- AI providers: added a local Ollama provider (opt-in, loopback-only). Real run with llama3.1: guardrails accepted 1 of 7 outputs; the rest fell back to offline rules (docs/ai-assessment.md). A real Claude call reached the API but was rejected for lack of credits.
+- AI providers: added a local Ollama provider (opt-in, loopback-only). Real run with llama3.1: guardrails accepted 1 of 7 outputs; the rest fell back to offline rules. A larger model, qwen2.5:14b, was accepted on 4 of 4 assessments at about 4x the latency (4 cases, one machine; docs/ai-assessment.md). A real Claude call reached the API but was rejected for lack of credits.
 - Independent cross-check: 170/170 NIST ACVP vectors (ML-KEM-768/1024 keyGen, ML-DSA-44/65/87 keyGen and sigVer external-pure) pass against `cryptography` (docs/pqc-crosscheck.md); not a FIPS validation; encap/decap, sigGen and SLH-DSA not covered.
 - Live verification: all 57 routes (89 checks) passed against real Keycloak tokens via `scripts/live_verify.py` (2026-12-19).
 - Follow-up hardening (branch followups-gaps-and-verification): field-level AES-256-GCM encryption, signed ML-DSA-65
