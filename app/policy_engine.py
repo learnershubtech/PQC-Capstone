@@ -25,7 +25,8 @@ def load_profiles(path: Path = PROFILES_PATH) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))["profiles"]
 
 
-def _allowed(value: str, patterns: list[str]) -> bool:
+def matches(value: str, patterns: list[str]) -> bool:
+    """Exact match, or prefix match for patterns ending in '*'."""
     return any(value == p or (p.endswith("*") and value.startswith(p[:-1])) for p in patterns)
 
 
@@ -58,9 +59,9 @@ def evaluate(
         if not key_establishment or not signature_algorithm:
             reasons.append("algorithms must be selected explicitly (key_establishment and signature_algorithm)")
         else:
-            if not _allowed(key_establishment, profile["key_establishment"]):
+            if not matches(key_establishment, profile["key_establishment"]):
                 reasons.append(f"key establishment '{key_establishment}' is not permitted by profile {profile_id}")
-            if not _allowed(signature_algorithm, profile["signature"]):
+            if not matches(signature_algorithm, profile["signature"]):
                 reasons.append(f"signature algorithm '{signature_algorithm}' is not permitted by profile {profile_id}")
 
         if environment not in profile["environments"]:
