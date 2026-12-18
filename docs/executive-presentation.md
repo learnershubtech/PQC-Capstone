@@ -49,7 +49,7 @@ Threat model (24 threats), control matrix (26 controls: 1 not implemented, sever
 
 ### 12. Limits and next steps
 - Audit protection depends on exported signed checkpoints; encryption at rest covers five columns only; manual data entry; dependency edges are entered by people; AI quality unmeasured; no live bank data.
-- Next: PostgreSQL and whole-database encryption, discovery connectors, live dashboard, independent cross-checks.
+- Next: PostgreSQL and whole-database encryption, discovery connectors, live dashboard. (Independent ACVP cross-check done: docs/pqc-crosscheck.md.)
 - Ask of the panel: which asset class should be piloted first, and who owns CA readiness evidence?
 
 ---
