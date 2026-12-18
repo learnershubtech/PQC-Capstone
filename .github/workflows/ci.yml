@@ -64,7 +64,7 @@ jobs:
       - name: Build image
         run: docker build -t pqc-capstone:ci .
       - name: Scan image (fail on fixable HIGH/CRITICAL)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: pqc-capstone:ci
           severity: HIGH,CRITICAL
@@ -73,7 +73,7 @@ jobs:
         env:
           TRIVY_SECRET_CONFIG: trivy-secret.yaml   # narrow allow-rule for SDK docstring false positives
       - name: Generate SBOM (CycloneDX)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: pqc-capstone:ci
           format: cyclonedx
