@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, 
 from sqlalchemy.orm import Session
 
 from app import inventory_service as svc
+from app.auth import ANALYST, VIEWER, Principal, require_role
 from app.database import get_db
 from app.schemas import AssetCreate, AssetRead, ImportResult
 
@@ -10,7 +11,9 @@ router = APIRouter(prefix="/assets", tags=["inventory"])
 
 
 @router.post("", response_model=AssetRead, status_code=status.HTTP_201_CREATED)
-def register_asset(payload: AssetCreate, db: Session = Depends(get_db)):
+def register_asset(
+    payload: AssetCreate, db: Session = Depends(get_db), _: Principal = Depends(require_role(ANALYST))
+):
     try:
         return svc.create_asset(db, payload)
     except svc.DuplicateAssetError:
@@ -29,6 +32,7 @@ def list_assets(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
+    _: Principal = Depends(require_role(VIEWER)),
 ):
     return svc.list_assets(
         db, environment=environment, owner=owner, business_unit=business_unit, protocol=protocol,
@@ -38,7 +42,11 @@ def list_assets(
 
 
 @router.post("/import", response_model=ImportResult)
-async def import_assets(file: UploadFile = File(...), db: Session = Depends(get_db)):
+async def import_assets(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    _: Principal = Depends(require_role(ANALYST)),
+):
     # Read at most limit+1 bytes so an oversized upload is never fully buffered.
     raw = await file.read(svc.MAX_CSV_BYTES + 1)
     try:
@@ -48,7 +56,7 @@ async def import_assets(file: UploadFile = File(...), db: Session = Depends(get_
 
 
 @router.get("/{asset_id}", response_model=AssetRead)
-def asset_detail(asset_id: str, db: Session = Depends(get_db)):
+def asset_detail(asset_id: str, db: Session = Depends(get_db), _: Principal = Depends(require_role(VIEWER))):
     asset = svc.get_asset(db, asset_id)
     if asset is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "asset not found")

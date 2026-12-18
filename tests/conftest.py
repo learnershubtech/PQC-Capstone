@@ -4,18 +4,21 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.auth import ANALYST, Principal, get_current_principal
 from app.database import Base, get_db
 from app.main import app
 
 
-@pytest.fixture()
-def client():
-    """Fresh in-memory database per test; the real data/ file is never touched."""
-    engine = create_engine(
-        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
-    )
+def make_engine():
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     Base.metadata.create_all(engine)
-    Session = sessionmaker(bind=engine, autoflush=False)
+    return engine
+
+
+@pytest.fixture()
+def raw_client():
+    """In-memory DB, REAL authentication (no principal override). Used by auth tests."""
+    Session = sessionmaker(bind=make_engine(), autoflush=False)
 
     def override():
         db = Session()
@@ -27,3 +30,12 @@ def client():
     app.dependency_overrides[get_db] = override
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture()
+def client(raw_client):
+    """Authenticated as an analyst by default; change with `client.set_roles(...)`."""
+    state = {"roles": frozenset({ANALYST})}
+    app.dependency_overrides[get_current_principal] = lambda: Principal("test-sub", "test-user", state["roles"])
+    raw_client.set_roles = lambda *roles: state.update(roles=frozenset(roles))
+    return raw_client

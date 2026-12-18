@@ -1,0 +1,66 @@
+{
+  "realm": "pqc-capstone",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      { "name": "pqc-viewer", "description": "Read inventory, risk and reports" },
+      { "name": "pqc-analyst", "description": "Viewer plus register/import assets and run assessments" },
+      { "name": "pqc-admin", "description": "Analyst plus policy and approval administration" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "pqc-api",
+      "name": "PQC platform API (resource server)",
+      "enabled": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false
+    },
+    {
+      "clientId": "pqc-cli",
+      "name": "DEV ONLY: command-line / test client (password grant)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "pqc-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "pqc-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "viewer1", "enabled": true, "emailVerified": true,
+      "email": "viewer1@example.invalid", "firstName": "Vera", "lastName": "Viewer",
+      "credentials": [{ "type": "password", "value": "dev-only-viewer-pw", "temporary": false }],
+      "realmRoles": ["pqc-viewer"]
+    },
+    {
+      "username": "analyst1", "enabled": true, "emailVerified": true,
+      "email": "analyst1@example.invalid", "firstName": "Alan", "lastName": "Analyst",
+      "credentials": [{ "type": "password", "value": "dev-only-analyst-pw", "temporary": false }],
+      "realmRoles": ["pqc-analyst"]
+    },
+    {
+      "username": "admin1", "enabled": true, "emailVerified": true,
+      "email": "admin1@example.invalid", "firstName": "Ada", "lastName": "Admin",
+      "credentials": [{ "type": "password", "value": "dev-only-admin-pw", "temporary": false }],
+      "realmRoles": ["pqc-admin"]
+    }
+  ]
+}

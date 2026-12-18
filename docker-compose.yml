@@ -1,0 +1,13 @@
+# LOCAL DEVELOPMENT ONLY. Keycloak in dev mode (HTTP, embedded H2 database).
+# Never use start-dev, the imported demo users, or HTTP in production.
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?export KEYCLOAK_ADMIN_PASSWORD first}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./keycloak/pqc-capstone-realm.json:/opt/keycloak/data/import/pqc-capstone-realm.json:ro

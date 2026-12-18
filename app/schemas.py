@@ -84,3 +84,41 @@ class RowError(BaseModel):
 class ImportResult(BaseModel):
     imported: int
     errors: list[RowError]
+
+
+class AssessmentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    asset_id: str
+    score: float
+    category: str
+    explanation: str
+    migration_complexity: int
+    complexity_band: str
+    recommended_action: str
+    model_version: str
+    assessed_by: str
+    assessed_at: datetime
+
+
+class RankedAsset(BaseModel):
+    rank: int
+    asset_id: str
+    application: str
+    environment: str
+    score: float
+    category: str
+    migration_complexity: int
+    complexity_band: str
+    recommended_action: str
+
+
+class RiskSummary(BaseModel):
+    total_assets: int
+    assessed_assets: int
+    by_category: dict[str, int]
+    average_score: float | None
+    highest_risk: list[RankedAsset]
+    note: str = (
+        "Weights and thresholds are project-defined prioritisation assumptions, not NIST requirements."
+    )

@@ -1,7 +1,7 @@
 """SQLAlchemy ORM models. Phase 2: cryptographic asset inventory."""
 from datetime import date, datetime, timezone
 
-from sqlalchemy import Date, DateTime, Integer, String, Text
+from sqlalchemy import Date, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -51,3 +51,23 @@ class Asset(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
     )
+
+
+class RiskAssessment(Base):
+    """Immutable record of one risk assessment (history is append-only)."""
+
+    __tablename__ = "risk_assessments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    asset_pk: Mapped[int] = mapped_column(ForeignKey("assets.id"), index=True)
+    score: Mapped[float] = mapped_column(Float)
+    category: Mapped[str] = mapped_column(String(16), index=True)
+    explanation: Mapped[str] = mapped_column(Text)
+    migration_complexity: Mapped[int] = mapped_column(Integer)
+    complexity_band: Mapped[str] = mapped_column(String(16))
+    recommended_action: Mapped[str] = mapped_column(Text)
+    # Snapshot of inputs and model parameters so any score can be reproduced later.
+    inputs_json: Mapped[str] = mapped_column(Text)
+    model_version: Mapped[str] = mapped_column(String(32))
+    assessed_by: Mapped[str] = mapped_column(String(200))
+    assessed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
