@@ -37,6 +37,7 @@ Local quality and security gates: `scripts/check.sh`. Container: `docker build -
 | PQC integration | `docs/pqc-integration.md` |
 | AI-assisted assessment | `docs/ai-assessment.md` |
 | Encryption at rest, signed audit checkpoints, dependency graph | `docs/hardening.md` |
+| Independent PQC cross-check (NIST ACVP vectors) | `docs/pqc-crosscheck.md` |
 | DevSecOps and test strategy | `docs/devsecops.md` |
 | Operations | `docs/operational-model.md` |
 | Demonstration | `docs/demo-guide.md`, `docs/demo/scenarios.md`, `docs/demo/dashboard.html` |
