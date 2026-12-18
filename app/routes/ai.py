@@ -35,7 +35,7 @@ class Decision(BaseModel):
 class AssessRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    provider: Literal["offline-rules", "anthropic"] = "offline-rules"
+    provider: Literal["offline-rules", "anthropic", "ollama"] = "offline-rules"
 
 
 def _doc_dict(d: KnowledgeDocument) -> dict:
@@ -102,6 +102,9 @@ def assess_asset(asset_id: str, body: AssessRequest | None = None, db: Session =
     if provider == "anthropic" and not ai_providers.external_enabled():
         raise HTTPException(status.HTTP_403_FORBIDDEN,
                             "external AI provider is disabled; an operator must set PQC_AI_EXTERNAL_ENABLED=true")
+    if provider == "ollama" and not ai_providers.local_enabled():
+        raise HTTPException(status.HTTP_403_FORBIDDEN,
+                            "local AI provider is disabled; an operator must set PQC_AI_LOCAL_ENABLED=true")
     rec = _guard(lambda: ai_service.generate(db, asset_id, provider, who.username))
     return ai_service.to_dict(db, rec)
 

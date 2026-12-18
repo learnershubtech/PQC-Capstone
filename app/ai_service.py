@@ -9,7 +9,8 @@ from app import ai_context, ai_guardrails, ai_providers, knowledge_service
 from app import audit_service as audit
 from app.models import AiRecommendation, Asset, _utcnow
 
-PROVIDERS = ("offline-rules", "anthropic")
+PROVIDERS = ("offline-rules", "anthropic", "ollama")
+MODEL_PROVIDERS = ("anthropic", "ollama")
 DISCLAIMER = ("Advisory draft. Not approved, not applied. Facts come from the inventory and rules, assumptions are listed "
               "explicitly, and recommendations are suggestions that require human approval. No change has been made.")
 
@@ -37,7 +38,7 @@ def _compose(ctx, out, passages) -> dict:
     }
 
 
-def generate(db: Session, asset_id: str, provider: str, actor: str, client=None) -> AiRecommendation:
+def generate(db: Session, asset_id: str, provider: str, actor: str, client=None, post=None) -> AiRecommendation:
     if provider not in PROVIDERS:
         raise AiError(f"provider must be one of {PROVIDERS}")
     asset = db.scalar(select(Asset).where(Asset.asset_id == asset_id))
@@ -48,22 +49,26 @@ def generate(db: Session, asset_id: str, provider: str, actor: str, client=None)
     passages = knowledge_service.search(db, ctx.retrieval_query, k=4)
 
     result, fallback_reason, report = None, None, {"attempts": []}
-    if provider == "anthropic":
+    if provider in MODEL_PROVIDERS:
         try:
-            result = ai_providers.anthropic_provider(ctx, passages, client=client)
+            if provider == "anthropic":
+                result = ai_providers.anthropic_provider(ctx, passages, client=client)
+            else:
+                result = ai_providers.ollama_provider(ctx, passages, post=post)
             if result.external_payload_sha256:
-                audit.record(db, actor=actor, action="ai.external_call", entity_type="asset", entity_id=asset_id,
-                             details={"provider": "anthropic", "model": result.model,
+                audit.record(db, actor=actor, action="ai.external_call" if provider == "anthropic" else "ai.local_model_call",
+                             entity_type="asset", entity_id=asset_id,
+                             details={"provider": provider, "model": result.model,
                                       "payload_sha256": result.external_payload_sha256,
                                       "payload_bytes": result.external_payload_bytes})
             output, violations = ai_guardrails.validate(result.raw, ctx, passages)
-            report["attempts"].append({"provider": "anthropic", "passed": output is not None, "violations": violations})
+            report["attempts"].append({"provider": provider, "passed": output is not None, "violations": violations})
             if output is None:
                 fallback_reason = "guardrails rejected the model output: " + "; ".join(violations[:3])
                 result = None
         except ai_providers.ProviderError as exc:
             fallback_reason = str(exc)[:300]
-            report["attempts"].append({"provider": "anthropic", "passed": False, "violations": [fallback_reason]})
+            report["attempts"].append({"provider": provider, "passed": False, "violations": [fallback_reason]})
             result = None
     if result is None:
         result = ai_providers.offline_rules(ctx, passages)

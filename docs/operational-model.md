@@ -23,6 +23,7 @@ At least **two** admins are needed for separation of duties to work.
 | `ENABLE_HSTS` | HSTS header (only when served over TLS) | off |
 | `PQC_OPENSSL_BIN` | OpenSSL executable for the CLI provider | `openssl` on PATH |
 | `PQC_AI_EXTERNAL_ENABLED`, `PQC_AI_MODEL` | Opt in to the external AI provider; model | off; `claude-opus-5-5` |
+| `PQC_AI_LOCAL_ENABLED`, `PQC_OLLAMA_MODEL`, `PQC_OLLAMA_URL`, `PQC_OLLAMA_ALLOW_REMOTE` | Opt in to a local Ollama model; model name; endpoint (loopback by default); allow a non-loopback endpoint | off; unset; `http://127.0.0.1:11434`; off |
 | `PQC_DATA_KEY` / `PQC_DATA_KEYS`, `PQC_ENCRYPTION_REQUIRED` | Field-level encryption keys and enforcement (`docs/hardening.md`) | off (plaintext) |
 | `PQC_AUDIT_SIGNING_SEED`, `PQC_AUDIT_PUBLIC_KEY` | Sign / verify audit checkpoints | unset: checkpoints return 503 |
 | Anthropic credentials | `ant auth login` or `ANTHROPIC_API_KEY`, read by the SDK only | none |

@@ -8,10 +8,19 @@ app/ai_guardrails.py before it is stored.
   anthropic      Claude via the official SDK. OPT-IN: needs PQC_AI_EXTERNAL_ENABLED=true AND credentials
                  (ANTHROPIC_API_KEY or an `ant auth login` session). Sends the fact base and retrieved
                  passages to Anthropic - review data classification first.
+  ollama         A LOCAL model served by Ollama. OPT-IN: needs PQC_AI_LOCAL_ENABLED=true and PQC_OLLAMA_MODEL.
+                 Data stays on the machine as long as the endpoint is loopback (the default; a non-loopback
+                 endpoint is refused unless PQC_OLLAMA_ALLOW_REMOTE=true). Output is as untrusted as any model's:
+                 small local models often return invalid JSON, in which case the guardrails reject it and the
+                 platform falls back to offline rules.
 """
+import hashlib
 import json
 import os
+import urllib.error
+import urllib.request
 from dataclasses import dataclass
+from urllib.parse import urlparse
 
 from app.ai_context import PHASES, AssessmentContext
 from app.knowledge_service import Passage
@@ -173,4 +182,72 @@ def anthropic_provider(ctx: AssessmentContext, passages: list[Passage], client=N
         raise ProviderRefusal("the model declined this request")
     text = "".join(b.text for b in response.content if getattr(b, "type", None) == "text")
     return ProviderResult(raw=extract_json(text), provider="anthropic", model=getattr(response, "model", model), is_llm=True,
+                          external_payload_sha256=hashlib.sha256(payload).hexdigest(), external_payload_bytes=len(payload))
+
+
+# ----------------------------------------------------------------------------- local model (Ollama)
+DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
+OLLAMA_TIMEOUT_SECONDS = 180
+OLLAMA_MAX_RESPONSE_BYTES = 1_000_000
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+
+def local_enabled() -> bool:
+    return os.environ.get("PQC_AI_LOCAL_ENABLED", "").lower() == "true"
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):  # a redirect could send the payload to another host
+        return None
+
+
+def _ollama_endpoint() -> str:
+    url = os.environ.get("PQC_OLLAMA_URL", DEFAULT_OLLAMA_URL).rstrip("/")
+    parts = urlparse(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise ProviderError("PQC_OLLAMA_URL is not a valid http(s) URL")
+    if parts.hostname not in LOOPBACK_HOSTS and os.environ.get("PQC_OLLAMA_ALLOW_REMOTE", "").lower() != "true":
+        raise ProviderError("PQC_OLLAMA_URL is not a loopback address; set PQC_OLLAMA_ALLOW_REMOTE=true to send data to it")
+    return url
+
+
+def _ollama_post(url: str, payload: dict) -> dict:
+    """POST JSON, no proxies, no redirects, bounded response size. Returns the decoded JSON object."""
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
+    request = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with opener.open(request, timeout=OLLAMA_TIMEOUT_SECONDS) as response:  # noqa: S310 - scheme and host validated above
+            body = response.read(OLLAMA_MAX_RESPONSE_BYTES + 1)
+    except urllib.error.HTTPError as exc:
+        raise ProviderError(f"Ollama API error (HTTP {exc.code})") from exc
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise ProviderError("could not reach the Ollama server (is `ollama serve` running?)") from exc
+    if len(body) > OLLAMA_MAX_RESPONSE_BYTES:
+        raise ProviderError("Ollama response was too large")
+    try:
+        data = json.loads(body)
+    except json.JSONDecodeError as exc:
+        raise ProviderError("Ollama returned invalid JSON") from exc
+    if not isinstance(data, dict):
+        raise ProviderError("Ollama returned an unexpected response")
+    return data
+
+
+def ollama_provider(ctx: AssessmentContext, passages: list[Passage], post=None) -> ProviderResult:
+    if not local_enabled():
+        raise ProviderError("local AI provider is disabled (set PQC_AI_LOCAL_ENABLED=true to allow it)")
+    model = os.environ.get("PQC_OLLAMA_MODEL", "").strip()
+    if not model:
+        raise ProviderError("PQC_OLLAMA_MODEL is not set (name a model you have pulled, see `ollama list`)")
+    url = _ollama_endpoint()
+    user_message = build_user_message(ctx, passages)
+    payload = (SYSTEM_PROMPT + user_message).encode("utf-8")
+    body = {"model": model, "stream": False, "format": "json", "options": {"temperature": 0},
+            "messages": [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_message}]}
+    data = (post or _ollama_post)(url + "/api/chat", body)
+    message = data.get("message")
+    text = message.get("content") if isinstance(message, dict) else None
+    if not isinstance(text, str) or not text.strip():
+        raise ProviderError("Ollama returned no message content")
+    return ProviderResult(raw=extract_json(text), provider="ollama", model=str(data.get("model") or model), is_llm=True,
                           external_payload_sha256=hashlib.sha256(payload).hexdigest(), external_payload_bytes=len(payload))

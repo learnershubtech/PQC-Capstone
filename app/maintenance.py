@@ -20,7 +20,8 @@ def reencrypt_all(db: Session, actor: str) -> dict[str, int]:
     counts: dict[str, int] = {}
     for model, columns in ENCRYPTED_COLUMNS.items():
         for col in columns:
-            assert isinstance(model.__table__.c[col].type, EncryptedText), f"{model.__name__}.{col} is not encrypted"
+            if not isinstance(model.__table__.c[col].type, EncryptedText):
+                raise RuntimeError(f"{model.__name__}.{col} is not encrypted")
         n = 0
         for row in db.scalars(select(model)):
             for col in columns:

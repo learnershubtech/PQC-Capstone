@@ -21,6 +21,7 @@
 - Phase 9 – Enterprise Portfolio: executive dashboard and evidence-gated roadmap APIs, scenarios A-E runner with generated
   output, all 20 architecture deliverables (architecture, threat model, control matrix, NIST mapping, roadmap, operations,
   presentation), and automated acceptance-criteria tests.
+- AI providers: added a local Ollama provider (opt-in, loopback-only). Real run with llama3.1: guardrails accepted 1 of 7 outputs; the rest fell back to offline rules (docs/ai-assessment.md). A real Claude call reached the API but was rejected for lack of credits.
 - Independent cross-check: 170/170 NIST ACVP vectors (ML-KEM-768/1024 keyGen, ML-DSA-44/65/87 keyGen and sigVer external-pure) pass against `cryptography` (docs/pqc-crosscheck.md); not a FIPS validation; encap/decap, sigGen and SLH-DSA not covered.
 - Live verification: all 57 routes (89 checks) passed against real Keycloak tokens via `scripts/live_verify.py` (2026-12-19).
 - Follow-up hardening (branch followups-gaps-and-verification): field-level AES-256-GCM encryption, signed ML-DSA-65
@@ -42,7 +43,7 @@
 - PKI data is manually entered/asset-linked; no CA connectors, certificate parsing or scanning. scripts/load_sample_pki.py not run against a live server.
 - PQC: liboqs not installed (no independent cross-check, no ACVP vectors); OpenSSL CLI required for SLH-DSA/ML-KEM-512; FIPS-validated module status not assessed.
 - Rate limiting is per-process and fixed-window (see docs/devsecops.md); PQC endpoints also use an in-process lock.
-- AI: Claude provider tested with a stand-in client only (no live call, model quality unmeasured); no official NIST text bundled; BM25 only (no embeddings).
+- AI: Claude provider tested with a stand-in client only (the one real call was rejected for lack of credits); local llama3.1 measured at 1/7 accepted by guardrails; no official NIST text bundled; BM25 only (no embeddings).
 - DevSecOps: GitHub workflows never executed (action versions unverified, not SHA-pinned); ~44 unfixed HIGH base-OS findings in the image; no signing/provenance, DAST or deployment pipeline.
 - Portfolio: dependency edges are entered manually (no discovery); dashboard HTML is a static snapshot (no live UI/Streamlit); roadmap sequences waves but estimates no dates or costs.
 - Docs: control-matrix evidence is test-based; C-24 (automated discovery) is not implemented; C-23, C-25, C-26 are partial.

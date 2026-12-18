@@ -68,6 +68,7 @@ offline rules** and records why - the draft is never silently "fixed".
 |---|---|---|---|
 | `offline-rules` | No | No | Yes; also the fallback |
 | `anthropic` (Claude, official Python SDK) | Yes | **Yes** - the fact base and up to four retrieved passages | **Disabled** |
+| `ollama` (a local model served by Ollama) | Yes | No, while the endpoint is loopback (the default) | **Disabled** |
 
 Enabling Claude is an operator decision: set `PQC_AI_EXTERNAL_ENABLED=true`, provide credentials
 (`ant auth login`, or `ANTHROPIC_API_KEY`) and optionally `PQC_AI_MODEL` (default `claude-opus-5-5`).
@@ -76,7 +77,22 @@ external call is audited with a SHA-256 and size of what was sent. The Claude re
 API's server-side refusal fallback (`fallbacks: "default"`); a refusal or any error falls back to
 the offline rules. Usage is billed to the Anthropic account used.
 
-**Not verified live:** the Claude path is tested with a stand-in client only (request shape, parsing,
+### Local model (Ollama)
+Opt in with `PQC_AI_LOCAL_ENABLED=true` and name a model you have pulled with `PQC_OLLAMA_MODEL` (see `ollama list`).
+The endpoint defaults to `http://127.0.0.1:11434` (`PQC_OLLAMA_URL`). A non-loopback endpoint is refused unless
+`PQC_OLLAMA_ALLOW_REMOTE=true` (that would send the fact base to another host). Requests use no proxy, follow no
+redirects, have a timeout and a response size cap. Each call is audited as `ai.local_model_call` with a SHA-256 and size of
+what was sent. Output goes through the same guardrails as Claude's; failure falls back to the offline rules.
+
+**Measured on 2026-12-19 (real calls, Apple-silicon laptop, `llama3.1:latest`, 4.9 GB):** 7 assessments across the four
+synthetic assets took 19-30 s each. **1 of 7 outputs passed the guardrails.** The rest were rejected, most often for
+omitting a blocking missing-evidence ID (`ME-evidence`) and once for a recommendation with no fact IDs, and the platform fell
+back to the offline rules each time with the reason recorded. Valid JSON came back every time. Conclusion: this small model
+is not yet reliable for this task, and the guardrails are doing real work; a larger model, a better prompt, or a repair loop
+could change the result and was not tried. One machine, seven runs, no variance analysis: indicative only.
+
+**Claude path - verified partly:** a real call on 2026-12-19 reached the API and was rejected with HTTP 400 "credit balance too
+low" (the Console organization had no credits); the fallback to offline rules worked as designed. **Not verified live:** the Claude path is tested with a stand-in client only (request shape, parsing,
 guardrails, fallbacks). No real call was made, so model quality on this task is unmeasured.
 
 ## 6. Human approval
