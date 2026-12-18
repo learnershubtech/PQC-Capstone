@@ -4,7 +4,8 @@
 `docs/executive-presentation.md` using `pptxgenjs` (`npm install pptxgenjs`, then `node build_deck.js` writes `deck.pptx`).
 Figures match the synthetic data and the verification results in `docs/project-status.md`.
 
-**Checked:** the file builds, contains 12 slides and one native chart, and the slide text was spot-checked.
-**NOT checked:** schema validation (needs `lxml`) and a visual render (LibreOffice and `pdftoppm` are not installed here),
-so text overflow or spacing problems are possible. Open it in PowerPoint or Keynote and look at every slide before presenting.
-The slide "Where to start" says the Payment API score is 92.25 and the average is 63.81; the last slide states that no live Claude call has been made yet, so update it if that changes.
+**Checked:** the file builds and opens in Microsoft PowerPoint (macOS); all 12 slides were viewed in slide-sorter view and
+zoomed for the chart, diagram and two-line-title cases. Titles fit on one line, chart labels show exact scores.
+**Not checked:** schema validation (needs `lxml`), Keynote (it would not open the file in this environment), and full-size
+views of every slide (only slides 1 and 6 were inspected at full size). Look through it once before presenting.
+The last slide says no live Claude call has been made yet; update it if that changes.
