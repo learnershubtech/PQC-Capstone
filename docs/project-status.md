@@ -18,9 +18,12 @@
   recommendation separation, guardrails, offline-rules + opt-in Claude provider, human approval with separation of duties.
 - Phase 8 – DevSecOps: ruff/bandit/pip-audit/coverage gates (`scripts/check.sh`), security headers and rate limiting,
   hardened non-root Docker image (built, run and Trivy-scanned locally), GitHub Actions CI/CodeQL/Dependabot (not yet run on GitHub).
+- Phase 9 – Enterprise Portfolio: executive dashboard and evidence-gated roadmap APIs, scenarios A-E runner with generated
+  output, all 20 architecture deliverables (architecture, threat model, control matrix, NIST mapping, roadmap, operations,
+  presentation), and automated acceptance-criteria tests.
 
 ## In progress
-- Awaiting confirmation to start Phase 9 (Enterprise Portfolio).
+- All nine phases are built. Remaining work is review, the open issues below, and any real-world validation (live IdP for all endpoints, GitHub CI run).
 
 ## Outstanding issues / decisions
 - Python 3.14 is in use; re-verify pins if the team standardises on another version.
@@ -37,3 +40,5 @@
 - Rate limiting is per-process and fixed-window (see docs/devsecops.md); PQC endpoints also use an in-process lock.
 - AI: Claude provider tested with a stand-in client only (no live call, model quality unmeasured); no official NIST text bundled; BM25 only (no embeddings).
 - DevSecOps: GitHub workflows never executed (action versions unverified, not SHA-pinned); ~44 unfixed HIGH base-OS findings in the image; no signing/provenance, DAST or deployment pipeline.
+- Portfolio: dependencies between applications are free text, not a graph; dashboard HTML is a static snapshot (no live UI/Streamlit); roadmap sequences waves but estimates no dates or costs.
+- Docs: control-matrix evidence is test-based; items C-23 to C-25 (encryption at rest, discovery, audit anchoring) are not implemented.

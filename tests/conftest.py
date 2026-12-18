@@ -26,7 +26,8 @@ def _reset_rate_limiter():
 @pytest.fixture()
 def raw_client():
     """In-memory DB, REAL authentication (no principal override). Used by auth tests."""
-    Session = sessionmaker(bind=make_engine(), autoflush=False)
+    test_engine = make_engine()
+    Session = sessionmaker(bind=test_engine, autoflush=False)
 
     def override():
         db = Session()
@@ -38,6 +39,9 @@ def raw_client():
     app.dependency_overrides[get_db] = override
     yield TestClient(app)
     app.dependency_overrides.clear()
+    from helpers import close_sessions
+    close_sessions()  # sessions opened via helpers.db_session()
+    test_engine.dispose()
 
 
 @pytest.fixture()

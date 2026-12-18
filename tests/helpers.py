@@ -7,8 +7,19 @@ from app.main import app
 DATA = Path(__file__).parent.parent / "data"
 
 
+_OPEN: list = []
+
+
 def db_session():
-    return next(app.dependency_overrides[get_db]())
+    """A session on the test database; closed automatically after the test (see conftest)."""
+    session = next(app.dependency_overrides[get_db]())
+    _OPEN.append(session)
+    return session
+
+
+def close_sessions():
+    while _OPEN:
+        _OPEN.pop().close()
 
 
 def load_assets(client):

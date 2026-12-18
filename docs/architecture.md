@@ -1,5 +1,7 @@
 # Architecture Overview
 
+> **Superseded in detail by `docs/enterprise-architecture.md`** (all 20 deliverables, decisions and diagrams reflecting what is built). This early overview is kept for the principles and history.
+
 > Synthetic banking context. Project-defined scoring and policies are assumptions, not NIST controls.
 
 ## 1. Architecture principles
@@ -31,7 +33,7 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  UI[Streamlit dashboard] --> API[FastAPI API layer]
+  UI[Static executive dashboard - Streamlit not built] --> API[FastAPI API layer]
   API --> INV[Inventory service]
   API --> RISK[Risk engine]
   API --> POL[Policy engine]
@@ -75,7 +77,7 @@ prompt-injection controls for imported documents, human approval gates.
 
 | Phase | Outcome |
 |---|---|
-| 1 Foundation | App, DB, health, tests (done) |
+| 1 Foundation | App, DB, health, tests |
 | 2 Inventory | Asset model, API, CSV import, sample data |
 | 3 Risk | Scoring engine, categories, summaries |
 | 4 Audit and governance | Hash-chained audit, policy config, evidence refs |
@@ -100,6 +102,5 @@ tampering.
 - PQC demos are not evidence of production security; protocol/PKI/HSM support varies and must be
   verified per product.
 - AI output can be wrong or manipulated by hostile documents; it is advisory and logged.
-- Authentication is not yet implemented in Phase 2 (planned); do not expose the prototype
-  publicly. CSV upload has size/type/injection checks but no virus scanning.
+- Authentication is implemented (Keycloak OIDC) but the prototype is not hardened for public exposure. CSV upload has size/type/injection checks but no virus scanning.
 - No compliance is claimed; controls only supply evidence for an assessment.

@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app import models  # noqa: F401  (registers tables on Base.metadata)
 from app.database import Base, engine, get_db
-from app.routes import ai, governance, inventory, pki, pqc, risk
+from app.routes import ai, governance, inventory, pki, portfolio, pqc, risk
 from app.security import SecurityMiddleware
 
 
@@ -21,7 +21,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Enterprise Quantum Readiness & Cryptographic Agility Platform",
-    version="0.8.0",
+    version="0.9.0",
     description="Local-first prototype. All data is synthetic. Protected by Keycloak (OIDC) bearer tokens.",
     lifespan=lifespan,
 )
@@ -31,6 +31,7 @@ app.include_router(risk.router)
 app.include_router(pki.router)
 app.include_router(pqc.router)
 app.include_router(ai.router)
+app.include_router(portfolio.router)
 app.include_router(governance.audit_router)
 app.include_router(governance.policy_router)
 app.include_router(governance.evidence_router)
