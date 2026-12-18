@@ -78,7 +78,7 @@ jobs:
           image-ref: pqc-capstone:ci
           format: cyclonedx
           output: sbom.cdx.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sbom
           path: sbom.cdx.json
