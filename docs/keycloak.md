@@ -1,8 +1,10 @@
 # Keycloak authentication (Phase 3)
 
 **Status:** token validation logic is unit-tested with a locally generated test key
-(`tests/test_auth.py`). The realm file and Docker Compose setup below have **not yet been verified
-against a live Keycloak server** - run the manual check at the end and report any error.
+(`tests/test_auth.py`). The realm file and Docker Compose setup were also verified end to end on
+2026-12-18 against Keycloak 26.0.8 (dev mode): realm import, token audience/roles, 401 without or
+with a bad token, 403 for a viewer write, 200/201 for analyst writes, and ranking scores matching
+the expected values.
 
 ## Model
 - Keycloak is the identity provider (OIDC). The API is a **resource server**: it only validates

@@ -10,12 +10,11 @@
   append-only assessment history, ranking, summary metrics; OIDC bearer-token validation with viewer/analyst/admin roles.
 
 ## In progress
-- Live Keycloak verification (Docker daemon was not running when Phase 3 was built).
 - Awaiting confirmation to start Phase 4 (Audit and Governance).
 
 ## Outstanding issues / decisions
 - Python 3.14 is in use; re-verify pins if the team standardises on another version.
-- Rate limiting not yet implemented. Authentication is implemented but unverified against live Keycloak.
+- Rate limiting not yet implemented. Authentication verified against live Keycloak 26.0.8 (dev mode) on 2026-12-18.
 - All data is synthetic.
 - No audit trail for asset changes/imports yet (Phase 4).
 - No PUT/DELETE for assets yet; no dashboard yet (Phase 3).
