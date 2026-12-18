@@ -203,3 +203,58 @@ class TrustRelationship(Base):
     scope: Mapped[str] = mapped_column(String(200))
     distribution_method: Mapped[str] = mapped_column(String(200))
     evidence_reference: Mapped[str | None] = mapped_column(String(500))
+
+
+class KnowledgeDocument(Base):
+    """A document in the RAG knowledge base. Only status='approved' documents are ever retrieved."""
+
+    __tablename__ = "knowledge_documents"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    doc_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    title: Mapped[str] = mapped_column(String(300))
+    source_type: Mapped[str] = mapped_column(String(32))
+    source_ref: Mapped[str] = mapped_column(String(500))
+    content_sha256: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16), index=True)  # pending | quarantined | approved | rejected
+    scan_findings_json: Mapped[str] = mapped_column(Text, default="[]")
+    submitted_by: Mapped[str] = mapped_column(String(200))
+    decided_by: Mapped[str | None] = mapped_column(String(200))
+    decision_note: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class KnowledgeChunk(Base):
+    __tablename__ = "knowledge_chunks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    doc_pk: Mapped[int] = mapped_column(ForeignKey("knowledge_documents.id"), index=True)
+    ordinal: Mapped[int] = mapped_column(Integer)
+    heading: Mapped[str] = mapped_column(String(300))
+    text: Mapped[str] = mapped_column(Text)
+
+
+class AiRecommendation(Base):
+    """An AI-assisted (or rule-based) recommendation. ALWAYS starts as pending_review; a human decides."""
+
+    __tablename__ = "ai_recommendations"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rec_id: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    asset_pk: Mapped[int] = mapped_column(ForeignKey("assets.id"), index=True)
+    status: Mapped[str] = mapped_column(String(24), index=True)  # pending_review | approved | rejected | guardrail_failed
+    requested_provider: Mapped[str] = mapped_column(String(32))
+    provider: Mapped[str] = mapped_column(String(32))
+    model: Mapped[str | None] = mapped_column(String(100))
+    is_llm: Mapped[bool] = mapped_column(Boolean)
+    fallback_reason: Mapped[str | None] = mapped_column(String(300))
+    context_sha256: Mapped[str] = mapped_column(String(64))
+    content_json: Mapped[str] = mapped_column(Text)
+    guardrail_json: Mapped[str] = mapped_column(Text)
+    retrieved_chunk_ids_json: Mapped[str] = mapped_column(Text)
+    requested_by: Mapped[str] = mapped_column(String(200))
+    decided_by: Mapped[str | None] = mapped_column(String(200))
+    decision_note: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

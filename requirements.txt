@@ -8,3 +8,4 @@ httpx==0.29.0
 python-multipart==0.0.36
 PyJWT==2.15.1
 cryptography==51.0.1
+anthropic==2.22.0

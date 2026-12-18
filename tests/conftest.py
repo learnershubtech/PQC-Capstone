@@ -35,7 +35,9 @@ def raw_client():
 @pytest.fixture()
 def client(raw_client):
     """Authenticated as an analyst by default; change with `client.set_roles(...)`."""
-    state = {"roles": frozenset({ANALYST})}
-    app.dependency_overrides[get_current_principal] = lambda: Principal("test-sub", "test-user", state["roles"])
+    state = {"roles": frozenset({ANALYST}), "user": "test-user"}
+    app.dependency_overrides[get_current_principal] = lambda: Principal(
+        "sub-" + state["user"], state["user"], state["roles"])
     raw_client.set_roles = lambda *roles: state.update(roles=frozenset(roles))
+    raw_client.set_user = lambda name: state.update(user=name)
     return raw_client

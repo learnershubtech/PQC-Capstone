@@ -14,9 +14,11 @@
   relationships, lifecycle assessment, six-dimension evidence-based PQC readiness, dependency impact.
 - Phase 6 – PQC Integration: algorithm registry (18 FIPS parameter sets), provider evaluation, ML-KEM/ML-DSA/SLH-DSA
   demonstrations, cross-front-end check, real loopback TLS 1.3 PQC handshakes, indicative benchmarks, interoperability matrix.
+- Phase 7 – AI-Assisted Assessment: approved-only RAG knowledge base with injection scanning, fact/assumption/
+  recommendation separation, guardrails, offline-rules + opt-in Claude provider, human approval with separation of duties.
 
 ## In progress
-- Awaiting confirmation to start Phase 7 (AI-Assisted Assessment).
+- Awaiting confirmation to start Phase 8 (DevSecOps).
 
 ## Outstanding issues / decisions
 - Python 3.14 is in use; re-verify pins if the team standardises on another version.
@@ -31,3 +33,4 @@
 - PKI data is manually entered/asset-linked; no CA connectors, certificate parsing or scanning. scripts/load_sample_pki.py not run against a live server.
 - PQC: liboqs not installed (no independent cross-check, no ACVP vectors); OpenSSL CLI required for SLH-DSA/ML-KEM-512; FIPS-validated module status not assessed.
 - PQC endpoints use an in-process lock, not real rate limiting.
+- AI: Claude provider tested with a stand-in client only (no live call, model quality unmeasured); no official NIST text bundled; BM25 only (no embeddings).
