@@ -1,7 +1,7 @@
 """SQLAlchemy ORM models. Phase 2: cryptographic asset inventory."""
 from datetime import date, datetime, timezone
 
-from sqlalchemy import Date, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -116,3 +116,90 @@ class PolicySetting(Base):
     changed_by: Mapped[str] = mapped_column(String(200))
     approval_reference: Mapped[str | None] = mapped_column(String(500))
     changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class PkiComponent(Base):
+    """A CA in the enterprise PKI hierarchy (Root, Intermediate or Issuing)."""
+
+    __tablename__ = "pki_components"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    component_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    kind: Mapped[str] = mapped_column(String(32), index=True)
+    parent_pk: Mapped[int | None] = mapped_column(ForeignKey("pki_components.id"), index=True)
+    key_algorithm: Mapped[str] = mapped_column(String(64))
+    signature_algorithm: Mapped[str] = mapped_column(String(64))
+    key_storage: Mapped[str] = mapped_column(String(16))
+    hsm_product: Mapped[str | None] = mapped_column(String(200))
+    offline: Mapped[bool] = mapped_column(Boolean, default=False)
+    crl_published: Mapped[bool] = mapped_column(Boolean, default=False)
+    ocsp_available: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[str] = mapped_column(String(16), default="Active")
+    not_before: Mapped[date] = mapped_column(Date)
+    not_after: Mapped[date] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class PqcReadinessRecord(Base):
+    """Append-only evidence of one PQC-readiness dimension for one CA. Latest record wins."""
+
+    __tablename__ = "pqc_readiness_records"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    component_pk: Mapped[int] = mapped_column(ForeignKey("pki_components.id"), index=True)
+    dimension: Mapped[str] = mapped_column(String(48))
+    status: Mapped[str] = mapped_column(String(24))
+    evidence_reference: Mapped[str | None] = mapped_column(String(500))
+    recorded_by: Mapped[str] = mapped_column(String(200))
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class CertificateProfile(Base):
+    """Certificate template/profile offered by an issuing CA."""
+
+    __tablename__ = "certificate_profiles"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    issuer_pk: Mapped[int] = mapped_column(ForeignKey("pki_components.id"), index=True)
+    purpose: Mapped[str] = mapped_column(String(64))
+    key_algorithm: Mapped[str] = mapped_column(String(64))
+    signature_algorithm: Mapped[str] = mapped_column(String(64))
+    validity_days: Mapped[int] = mapped_column(Integer)
+    auto_enrolment: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class Certificate(Base):
+    """Certificate METADATA only (no certificate bodies or private keys are ever stored)."""
+
+    __tablename__ = "certificates"
+    __table_args__ = (UniqueConstraint("issuer_pk", "serial", name="uq_cert_issuer_serial"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    serial: Mapped[str] = mapped_column(String(64))
+    subject: Mapped[str] = mapped_column(String(300))
+    issuer_pk: Mapped[int] = mapped_column(ForeignKey("pki_components.id"), index=True)
+    profile_pk: Mapped[int | None] = mapped_column(ForeignKey("certificate_profiles.id"))
+    asset_pk: Mapped[int | None] = mapped_column(ForeignKey("assets.id"), index=True)
+    key_algorithm: Mapped[str] = mapped_column(String(64))
+    signature_algorithm: Mapped[str] = mapped_column(String(64))
+    not_before: Mapped[date] = mapped_column(Date)
+    not_after: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(16), default="Active")
+    revoked_on: Mapped[date | None] = mapped_column(Date)
+    revocation_reason: Mapped[str | None] = mapped_column(String(100))
+
+
+class TrustRelationship(Base):
+    """A CA being trusted by a trust store / client population."""
+
+    __tablename__ = "trust_relationships"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    component_pk: Mapped[int] = mapped_column(ForeignKey("pki_components.id"), index=True)
+    trust_store: Mapped[str] = mapped_column(String(200))
+    scope: Mapped[str] = mapped_column(String(200))
+    distribution_method: Mapped[str] = mapped_column(String(200))
+    evidence_reference: Mapped[str | None] = mapped_column(String(500))

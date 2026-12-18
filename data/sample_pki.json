@@ -1,0 +1,44 @@
+{
+  "_notice": "SYNTHETIC banking PKI for demonstration only. Not a real organisation, CA or certificate.",
+  "components": [
+    {"component_id": "ROOT-CA-01", "name": "Synthetic Bank Root CA", "kind": "Root CA", "key_algorithm": "RSA-4096",
+     "signature_algorithm": "RSA-4096 SHA-384", "key_storage": "HSM", "hsm_product": "Synthetic HSM Model X",
+     "offline": true, "status": "Active", "not_before": "2020-01-01", "not_after": "2040-01-01"},
+    {"component_id": "INT-CA-01", "name": "Synthetic Bank Intermediate CA", "kind": "Intermediate CA",
+     "parent_component_id": "ROOT-CA-01", "key_algorithm": "RSA-4096", "signature_algorithm": "RSA-4096 SHA-384",
+     "key_storage": "HSM", "hsm_product": "Synthetic HSM Model X", "crl_published": true, "ocsp_available": true,
+     "status": "Active", "not_before": "2021-01-01", "not_after": "2033-01-01"},
+    {"component_id": "ISS-CA-TLS-01", "name": "Synthetic TLS Issuing CA", "kind": "Issuing CA",
+     "parent_component_id": "INT-CA-01", "key_algorithm": "ECDSA-P384", "signature_algorithm": "ECDSA-P384 SHA-384",
+     "key_storage": "HSM", "hsm_product": "Synthetic HSM Model X", "crl_published": true, "ocsp_available": true,
+     "status": "Active", "not_before": "2022-01-01", "not_after": "2031-01-01"},
+    {"component_id": "ISS-CA-LEGACY-02", "name": "Synthetic Legacy Issuing CA", "kind": "Issuing CA",
+     "parent_component_id": "INT-CA-01", "key_algorithm": "RSA-2048", "signature_algorithm": "RSA-2048 SHA-256",
+     "key_storage": "Software", "status": "Active", "not_before": "2022-01-01", "not_after": "2030-01-01"}
+  ],
+  "profiles": [
+    {"profile_id": "TLS-SERVER-1Y", "name": "TLS Server (1 year)", "issuer_component_id": "ISS-CA-TLS-01",
+     "purpose": "TLS server authentication", "key_algorithm": "ECDSA-P256", "signature_algorithm": "ECDSA-P384 SHA-384",
+     "validity_days": 365, "auto_enrolment": true}
+  ],
+  "certificates": [
+    {"serial": "1001", "subject": "CN=payments.synthetic-bank.example", "issuer_component_id": "ISS-CA-TLS-01",
+     "profile_id": "TLS-SERVER-1Y", "asset_id": "PAY-API-001", "key_algorithm": "ECDSA-P256",
+     "signature_algorithm": "ECDSA-P384 SHA-384", "not_before": "2026-01-10", "not_after": "2027-01-10"},
+    {"serial": "1002", "subject": "CN=customerdb.synthetic-bank.example", "issuer_component_id": "ISS-CA-TLS-01",
+     "asset_id": "CUST-DB-001", "key_algorithm": "RSA-3072", "signature_algorithm": "ECDSA-P384 SHA-384",
+     "not_before": "2026-02-20", "not_after": "2027-02-20"},
+    {"serial": "2001", "subject": "CN=hr.synthetic-bank.example", "issuer_component_id": "ISS-CA-LEGACY-02",
+     "asset_id": "HR-APP-001", "key_algorithm": "RSA-2048", "signature_algorithm": "RSA-2048 SHA-256",
+     "not_before": "2026-11-01", "not_after": "2027-11-01"},
+    {"serial": "2002", "subject": "CN=dev.synthetic-bank.example", "issuer_component_id": "ISS-CA-LEGACY-02",
+     "asset_id": "DEV-APP-001", "key_algorithm": "RSA-1024", "signature_algorithm": "RSA-2048 SHA-256",
+     "not_before": "2025-11-30", "not_after": "2026-11-30"}
+  ],
+  "trust": [
+    {"component_id": "ROOT-CA-01", "trust_store": "Enterprise Windows trust store", "scope": "Managed desktops",
+     "distribution_method": "Group Policy"},
+    {"component_id": "ROOT-CA-01", "trust_store": "Corporate Linux CA bundle", "scope": "Servers",
+     "distribution_method": "Configuration management"}
+  ]
+}

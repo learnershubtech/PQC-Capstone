@@ -10,9 +10,11 @@
   append-only assessment history, ranking, summary metrics; OIDC bearer-token validation with viewer/analyst/admin roles.
 - Phase 4 – Audit and Governance: hash-chained audit log + verification (with external-checkpoint demo),
   policy profiles A/B/C with fail-closed engine, governed production-PQC setting, evidence references.
+- Phase 5 – PKI Architecture: CA hierarchy, profiles, certificate dependency model (linked to assets), trust
+  relationships, lifecycle assessment, six-dimension evidence-based PQC readiness, dependency impact.
 
 ## In progress
-- Awaiting confirmation to start Phase 5 (PKI Architecture).
+- Awaiting confirmation to start Phase 6 (PQC Integration).
 
 ## Outstanding issues / decisions
 - Python 3.14 is in use; re-verify pins if the team standardises on another version.
@@ -24,3 +26,4 @@
 - Audit: no signed checkpoints, DB-level immutability or log shipping (see docs/audit-and-policy.md).
 - Policy approval references are recorded, not verified. Rate limiting still not implemented.
 - Evidence is a reference only; no file upload or content verification.
+- PKI data is manually entered/asset-linked; no CA connectors, certificate parsing or scanning. scripts/load_sample_pki.py not run against a live server.
