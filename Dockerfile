@@ -14,7 +14,9 @@ RUN /opt/venv/bin/pip install --require-virtualenv -r requirements.txt \
 # ---- runtime stage: no compilers, no pip cache, non-root ----
 FROM ${PYTHON_IMAGE} AS runtime
 # OpenSSL 3.5 in Debian trixie includes ML-KEM / ML-DSA / SLH-DSA; the app's CLI provider and TLS checks use it.
+# apt-get upgrade picks up security fixes published since the base image was built (a CI scan found shadow-utils HIGH).
 RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends openssl \
  && rm -rf /var/lib/apt/lists/* \
  && python -m pip uninstall -y pip \
