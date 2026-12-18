@@ -21,6 +21,8 @@
 - Phase 9 – Enterprise Portfolio: executive dashboard and evidence-gated roadmap APIs, scenarios A-E runner with generated
   output, all 20 architecture deliverables (architecture, threat model, control matrix, NIST mapping, roadmap, operations,
   presentation), and automated acceptance-criteria tests.
+- Follow-up hardening (branch followups-gaps-and-verification): field-level AES-256-GCM encryption, signed ML-DSA-65
+  audit checkpoints, structured dependency graph (see docs/hardening.md).
 
 ## In progress
 - All nine phases are built. Remaining work is review, the open issues below, and any real-world validation (live IdP for all endpoints, GitHub CI run).
@@ -32,7 +34,7 @@
 - No audit trail for asset changes/imports yet (Phase 4).
 - No PUT/DELETE for assets yet; no dashboard yet (Phase 3).
 - CSV upload has no malware scanning; table creation uses create_all (no migrations).
-- Audit: no signed checkpoints, DB-level immutability or log shipping (see docs/audit-and-policy.md).
+- Audit: signed checkpoints exist but must be exported and stored by the operator; no DB-level immutability or log shipping (see docs/hardening.md).
 - Policy approval references are recorded, not verified.
 - Evidence is a reference only; no file upload or content verification.
 - PKI data is manually entered/asset-linked; no CA connectors, certificate parsing or scanning. scripts/load_sample_pki.py not run against a live server.
@@ -40,5 +42,6 @@
 - Rate limiting is per-process and fixed-window (see docs/devsecops.md); PQC endpoints also use an in-process lock.
 - AI: Claude provider tested with a stand-in client only (no live call, model quality unmeasured); no official NIST text bundled; BM25 only (no embeddings).
 - DevSecOps: GitHub workflows never executed (action versions unverified, not SHA-pinned); ~44 unfixed HIGH base-OS findings in the image; no signing/provenance, DAST or deployment pipeline.
-- Portfolio: dependencies between applications are free text, not a graph; dashboard HTML is a static snapshot (no live UI/Streamlit); roadmap sequences waves but estimates no dates or costs.
-- Docs: control-matrix evidence is test-based; items C-23 to C-25 (encryption at rest, discovery, audit anchoring) are not implemented.
+- Portfolio: dependency edges are entered manually (no discovery); dashboard HTML is a static snapshot (no live UI/Streamlit); roadmap sequences waves but estimates no dates or costs.
+- Docs: control-matrix evidence is test-based; C-24 (automated discovery) is not implemented; C-23, C-25, C-26 are partial.
+- Encryption at rest covers five free-text columns only (key in the app environment); not whole-database encryption.

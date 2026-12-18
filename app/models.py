@@ -5,6 +5,7 @@ from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, Stri
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
+from app.encryption import EncryptedText
 
 
 def _utcnow() -> datetime:
@@ -42,7 +43,7 @@ class Asset(Base):
     crypto_criticality: Mapped[int] = mapped_column(Integer)
     migration_complexity: Mapped[int] = mapped_column(Integer)
 
-    dependencies: Mapped[str | None] = mapped_column(Text)
+    dependencies: Mapped[str | None] = mapped_column(EncryptedText("assets.dependencies"))
     discovery_source: Mapped[str | None] = mapped_column(String(100))
     evidence_reference: Mapped[str | None] = mapped_column(String(500))
     assessment_date: Mapped[date | None] = mapped_column(Date)
@@ -100,7 +101,7 @@ class Evidence(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     asset_pk: Mapped[int] = mapped_column(ForeignKey("assets.id"), index=True)
     reference: Mapped[str] = mapped_column(String(500))
-    description: Mapped[str] = mapped_column(String(500))
+    description: Mapped[str] = mapped_column(EncryptedText("evidence.description"))
     content_sha256: Mapped[str | None] = mapped_column(String(64))  # submitter-supplied, not verified by us
     submitted_by: Mapped[str] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
@@ -232,7 +233,7 @@ class KnowledgeChunk(Base):
     doc_pk: Mapped[int] = mapped_column(ForeignKey("knowledge_documents.id"), index=True)
     ordinal: Mapped[int] = mapped_column(Integer)
     heading: Mapped[str] = mapped_column(String(300))
-    text: Mapped[str] = mapped_column(Text)
+    text: Mapped[str] = mapped_column(EncryptedText("knowledge_chunks.text"))
 
 
 class AiRecommendation(Base):
@@ -250,11 +251,41 @@ class AiRecommendation(Base):
     is_llm: Mapped[bool] = mapped_column(Boolean)
     fallback_reason: Mapped[str | None] = mapped_column(String(300))
     context_sha256: Mapped[str] = mapped_column(String(64))
-    content_json: Mapped[str] = mapped_column(Text)
-    guardrail_json: Mapped[str] = mapped_column(Text)
+    content_json: Mapped[str] = mapped_column(EncryptedText("ai_recommendations.content_json"))
+    guardrail_json: Mapped[str] = mapped_column(EncryptedText("ai_recommendations.guardrail_json"))
     retrieved_chunk_ids_json: Mapped[str] = mapped_column(Text)
     requested_by: Mapped[str] = mapped_column(String(200))
     decided_by: Mapped[str | None] = mapped_column(String(200))
     decision_note: Mapped[str | None] = mapped_column(String(500))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AuditCheckpoint(Base):
+    """A signed statement of the audit chain head at a point in time (signature by an ML-DSA-65 key held OUTSIDE the DB)."""
+
+    __tablename__ = "audit_checkpoints"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    head_seq: Mapped[int] = mapped_column(Integer, index=True)
+    head_hash: Mapped[str] = mapped_column(String(64))
+    payload_json: Mapped[str] = mapped_column(Text)
+    signature_b64: Mapped[str] = mapped_column(Text)
+    key_id: Mapped[str] = mapped_column(String(32))
+    created_by: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class AssetDependency(Base):
+    """Directed edge: `from_asset` DEPENDS ON `to_asset` (a change to, or failure of, `to_asset` can affect `from_asset`)."""
+
+    __tablename__ = "asset_dependencies"
+    __table_args__ = (UniqueConstraint("from_pk", "to_pk", "kind", name="uq_asset_dependency"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    from_pk: Mapped[int] = mapped_column(ForeignKey("assets.id"), index=True)
+    to_pk: Mapped[int] = mapped_column(ForeignKey("assets.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(24))
+    note: Mapped[str | None] = mapped_column(String(200))
+    created_by: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)

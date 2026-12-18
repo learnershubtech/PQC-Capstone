@@ -41,10 +41,10 @@ non-production assets to Wave 1 and production assets to Wave 2, never Wave 3
 ## 5. Platform roadmap (what would be built next, in priority order)
 | Priority | Item | Why |
 |---|---|---|
-| 1 | Signed audit checkpoints and log shipping | Closes the biggest integrity gap |
-| 2 | PostgreSQL, Alembic migrations, encryption at rest | Multi-user readiness |
+| 1 | ~~Signed audit checkpoints~~ done (`docs/hardening.md`); log shipping and scheduled export remain | Closes the biggest integrity gap |
+| 2 | PostgreSQL, Alembic migrations, whole-database encryption (field-level encryption exists for five columns) | Multi-user readiness |
 | 3 | Automated discovery connectors (CMDB, scanners, CA exports) and certificate parsing | Replaces manual entry |
-| 4 | Dependency graph model (instead of free-text dependencies) | Real blast-radius analysis for applications |
+| 4 | ~~Dependency graph model~~ done; discovery of edges and cryptographic detail per edge remain | Real blast-radius analysis for applications |
 | 5 | Live dashboard behind Keycloak; per-asset authorisation | Interactive executive and owner views |
 | 6 | Independent cross-check (liboqs or ACVP vectors); measured AI evaluation with an eval set | Raises evidence level of PQC and AI claims |
 

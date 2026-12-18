@@ -15,7 +15,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+import base64  # noqa: E402
+
 os.environ["RATE_LIMIT_ENABLED"] = "false"
+# Throwaway keys for this run only (never written anywhere): demonstrates encryption at rest and signed checkpoints.
+os.environ["PQC_DATA_KEY"] = base64.urlsafe_b64encode(os.urandom(32)).decode()
+os.environ["PQC_AUDIT_SIGNING_SEED"] = base64.urlsafe_b64encode(os.urandom(32)).decode()
 os.environ.pop("PQC_AI_EXTERNAL_ENABLED", None)  # the demo never calls an external AI service
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -143,13 +148,25 @@ rank = ok(client.get("/risk/ranking"))
 show("Portfolio ranking after adding the scenario assets (scores computed by the engine)",
      [{k: x[k] for k in ("rank", "asset_id", "score", "category", "migration_complexity")} for x in rank])
 deps = {a["asset_id"]: a.get("dependencies") for a in ok(client.get("/assets")) if a["asset_id"].startswith(("DBK", "IDP", "PARTNER"))}
-show("Recorded dependencies (free text supplied by owners)", deps)
+show("Owner-written free-text notes (kept for context)", deps)
+for e_ in json.loads((DATA / "scenario_dependencies.json").read_text())["edges"]:
+    ok(client.post(f"/assets/{e_['asset_id']}/dependencies",
+                   json={k: e_[k] for k in ("depends_on", "kind", "note")}), 201)
+g = ok(client.get("/dependencies/graph"))
+show("Structured dependency graph ('A depends_on B' = a change to B can affect A)",
+     {"edges": [f"{x['from']} -[{x['kind']}]-> {x['depends_on']}" for x in g["edges"]],
+      "circular_dependencies": g["circular_dependencies"], "most_depended_on": g["most_depended_on"]})
+imp = {a: ok(client.get(f"/assets/{a}/impact")) for a in ("CUST-DB-001", "IDP-001")}
+show("Blast radius if the customer database or the identity provider changes",
+     {a: [f"{d['asset_id']} (depth {d['depth']}: {' -> '.join(d['path'])})" for d in v["dependents"]] for a, v in imp.items()})
+assert {d["asset_id"] for d in imp["CUST-DB-001"]["dependents"]} == {"DBK-APP-001", "DBK-GW-001"}
+md("```mermaid\n" + client.get("/dependencies/graph", params={"format": "mermaid"}).text + "\n```\n")
 road = ok(client.get("/portfolio/roadmap"))
 partner = next(e for w in road["waves"] for e in w["assets"] if e["asset_id"] == "PARTNER-API-001")
 show("Third-party integration: where the roadmap puts it and why", partner)
-md("**Takeaway:** the owners' notes say the gateway, application and identity provider depend on each other, so a "
-   "change to one needs coordination with the others. That is free text, not a modelled dependency graph (a known "
-   "limitation). None of these assets has a linked certificate or evidence yet, so the roadmap keeps them in the "
+md("**Takeaway:** the dependency graph turns owners' notes into a queryable structure: changing the customer database "
+   "affects the application and, through it, the gateway; changing the identity provider affects both. Only recorded "
+   "edges count, and none of these assets has a linked certificate or evidence yet, so the roadmap keeps them in the "
    "evidence wave. The partner endpoint is outside the bank's control, so the platform can only record that support "
    "is unknown.\n")
 
@@ -218,6 +235,20 @@ chain = ok(client.get("/audit/verify"))
 assert chain["valid"] is True
 show("Audit trail", {"events": len(ev), "chain_valid": chain["valid"],
                      "ai_actions": [e["action"] for e in ev if e["action"].startswith(("ai.", "knowledge."))]})
+act("approver1", "admin")
+cpdoc = ok(client.post("/audit/checkpoints"), 201)
+cpv = ok(client.post("/audit/checkpoints/verify", json=cpdoc))
+assert cpv["valid"] is True
+show("Signed audit checkpoint (ML-DSA-65); export this document to storage the application cannot write",
+     {"algorithm": cpdoc["payload"]["alg"], "head_seq": cpdoc["payload"]["head_seq"], "key_id": cpdoc["payload"]["key_id"],
+      "verified": cpv["valid"], "checks": cpv["checks"]})
+from sqlalchemy import text  # noqa: E402
+
+with Session() as raw_db:
+    stored = raw_db.execute(text("SELECT content_json FROM ai_recommendations LIMIT 1")).scalar_one()
+show("What the database file actually contains for that recommendation (field-level encryption at rest)",
+     {"stored_value_prefix": stored[:40] + "...", "contains_asset_id_in_plaintext": "PAY-API-001" in stored})
+assert stored.startswith("enc1:") and "PAY-API-001" not in stored
 md("**Takeaway:** evidence-based (facts carry sources), auditable (hashes recorded), and gated by a different human. "
    "Nothing was changed in any system. Note: the retrieved passages come from this project's own summary of the NIST "
    "standards (`docs/nist-standards.md`), not the official FIPS text; submit the official publications as "

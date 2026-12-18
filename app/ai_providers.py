@@ -71,6 +71,10 @@ def offline_rules(ctx: AssessmentContext, passages: list[Passage]) -> ProviderRe
     else:
         dep = "No certificate dependencies are linked to this asset, so PKI impact cannot be assessed from recorded data."
 
+    graph_f = by_source("dependency-graph:")
+    if graph_f:
+        dep = (dep + " " + facts[graph_f[0]].statement)[:880]
+
     recs = []
     if blocking or any(m.id in ("ME-evidence",) for m in ctx.missing_evidence):
         recs.append({"kind": "evidence",

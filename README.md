@@ -36,12 +36,13 @@ Local quality and security gates: `scripts/check.sh`. Container: `docker build -
 | PKI | `docs/pki-migration.md` |
 | PQC integration | `docs/pqc-integration.md` |
 | AI-assisted assessment | `docs/ai-assessment.md` |
+| Encryption at rest, signed audit checkpoints, dependency graph | `docs/hardening.md` |
 | DevSecOps and test strategy | `docs/devsecops.md` |
 | Operations | `docs/operational-model.md` |
 | Demonstration | `docs/demo-guide.md`, `docs/demo/scenarios.md`, `docs/demo/dashboard.html` |
 | Executive presentation | `docs/executive-presentation.md` |
 
 ## Known limits (summary)
-Tamper-evident (not tamper-proof) audit; no encryption at rest; SQLite and `create_all`; manual/CSV data entry;
-free-text dependencies; AI quality unmeasured and the external provider path tested only with a stand-in client;
+Audit protection needs exported signed checkpoints; encryption at rest covers five columns only; SQLite and
+`create_all`; manual/CSV data entry and manually entered dependency edges; AI quality unmeasured and the external provider path tested only with a stand-in client;
 GitHub workflows not yet run; liboqs/ACVP cross-checks absent. Full list: `docs/project-status.md`.

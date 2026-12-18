@@ -10,7 +10,16 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import ai_context, assessment_service, audit_service, pki_service, policy_engine
+from app import (
+    ai_context,
+    assessment_service,
+    audit_service,
+    checkpoint_service,
+    dependency_service,
+    encryption,
+    pki_service,
+    policy_engine,
+)
 from app.models import AiRecommendation, Asset, AuditEvent, Certificate, Evidence, KnowledgeDocument, PolicySetting
 
 # Project-defined HNDL screening thresholds (NOT NIST values).
@@ -62,6 +71,29 @@ def hndl_candidates(assets: list[Asset]) -> list[Asset]:
             and a.data_lifetime >= HNDL_LIFETIME_THRESHOLD and a.sensitivity >= HNDL_SENSITIVITY_THRESHOLD]
 
 
+def _dependency_summary(db: Session) -> dict:
+    g = dependency_service.graph(db)
+    return {"recorded_edges": len(g["edges"]), "circular_dependencies": g["circular_dependencies"],
+            "most_depended_on": g["most_depended_on"],
+            "note": "Only recorded edges count; an empty graph means 'not recorded', not 'no dependencies'."}
+
+
+def _checkpoint_status(db: Session) -> dict:
+    saved = checkpoint_service.stored(db)
+    info = {"signing_configured": checkpoint_service.signing_configured(), "stored_checkpoints": len(saved),
+            "latest_checkpoint_head_seq": None, "latest_verified": None, "events_since_latest": None}
+    if saved:
+        latest = saved[-1]
+        result = checkpoint_service.verify(db, latest)
+        info.update(latest_checkpoint_head_seq=latest["payload"]["head_seq"], latest_verified=result["valid"],
+                    events_since_latest=result.get("events_since_checkpoint"))
+        if not result["valid"]:
+            info["problem"] = result["reason"]
+    info["note"] = ("Checkpoints held in the database are convenience copies; an attacker with database write access can "
+                    "delete them. Verify an externally stored checkpoint for assurance.")
+    return info
+
+
 def dashboard(db: Session, today: date | None = None) -> dict:
     today = today or date.today()
     assets = list(db.scalars(select(Asset).order_by(Asset.asset_id)))
@@ -92,6 +124,10 @@ def dashboard(db: Session, today: date | None = None) -> dict:
     ]
     if not risk.assessed_assets:
         caveats.append("No risk assessments have been run yet.")
+    if not checkpoint_service.signing_configured():
+        caveats.append("Signed audit checkpoints are NOT configured; the audit log is tamper-evident only against partial edits.")
+    if not encryption.keyring():
+        caveats.append("Field-level encryption at rest is NOT enabled (no key configured); sensitive text is stored in plaintext.")
     return {
         "generated_on": today.isoformat(),
         "data_label": DATA_LABEL,
@@ -109,6 +145,7 @@ def dashboard(db: Session, today: date | None = None) -> dict:
             "top_risks": [{"rank": r.rank, "asset_id": r.asset_id, "application": r.application, "score": r.score,
                            "category": r.category, "complexity_band": r.complexity_band} for r in risk.highest_risk],
         },
+        "dependencies": _dependency_summary(db),
         "harvest_now_decrypt_later": {
             "screen": f"quantum-vulnerable key establishment AND data_lifetime >= {HNDL_LIFETIME_THRESHOLD} "
                       f"AND sensitivity >= {HNDL_SENSITIVITY_THRESHOLD} (project-defined screen)",
@@ -125,6 +162,8 @@ def dashboard(db: Session, today: date | None = None) -> dict:
             "audit_events": _count(db, select(func.count()).select_from(AuditEvent)),
             "audit_chain_valid": bool(chain.valid),
             "audit_note": "Internal verification only; compare against an external checkpoint to detect truncation.",
+            "encryption_at_rest": encryption.status(),
+            "audit_checkpoint": _checkpoint_status(db),
             "ai_recommendations": dict(rec_status),
             "knowledge_documents": dict(doc_status),
         },
@@ -139,6 +178,7 @@ def dashboard(db: Session, today: date | None = None) -> dict:
 def roadmap(db: Session) -> dict:
     """Evidence-gated waves. Sequencing only - no dates or durations are estimated."""
     ranked = {r.asset_id: r for r in assessment_service.ranking(db)}
+    dependents = dependency_service.dependent_count(db)
     entries = []
     for asset in db.scalars(select(Asset).order_by(Asset.asset_id)):
         ctx = ai_context.build(db, asset)
@@ -160,6 +200,7 @@ def roadmap(db: Session) -> dict:
             "wave": wave, "reason": reason,
             "risk_score": rank.score if rank else None, "risk_category": rank.category if rank else None,
             "migration_complexity": asset.migration_complexity,
+            "transitive_dependents": dependents.get(asset.asset_id, 0),
             "blocking_evidence": [m.id for m in blockers],
         })
     entries.sort(key=lambda e: (WAVES.index(e["wave"]), -(e["risk_score"] or -1), e["migration_complexity"], e["asset_id"]))

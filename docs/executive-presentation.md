@@ -44,12 +44,12 @@ Show the injection attempt being quarantined and the self-approval being refused
 Waves 0-3 from `docs/migration-roadmap.md`: evidence, pilot, pre-production validation, separately approved production change. No dates or costs are estimated.
 
 ### 11. Security and DevSecOps posture
-Threat model (22 threats), control matrix (25 controls, 3 known gaps), lint/SAST/dependency/coverage gates, hardened container, image scan, SBOM.
+Threat model (24 threats), control matrix (26 controls: 1 not implemented, several partial with stated gaps), lint/SAST/dependency/coverage gates, hardened container, image scan, SBOM.
 - Notes: be explicit that the GitHub workflows have not run, and about the unfixed base-image findings.
 
 ### 12. Limits and next steps
-- Tamper-evident (not tamper-proof) audit; no encryption at rest; manual data entry; free-text dependencies; AI quality unmeasured; no live bank data.
-- Next: signed checkpoints, PostgreSQL, discovery connectors, dependency graph, live dashboard, independent cross-checks.
+- Audit protection depends on exported signed checkpoints; encryption at rest covers five columns only; manual data entry; dependency edges are entered by people; AI quality unmeasured; no live bank data.
+- Next: PostgreSQL and whole-database encryption, discovery connectors, live dashboard, independent cross-checks.
 - Ask of the panel: which asset class should be piloted first, and who owns CA readiness evidence?
 
 ---

@@ -1,0 +1,35 @@
+{
+ "_notice": "SYNTHETIC dependency edges for scenario C. 'asset_id depends_on X' means a change to X can affect asset_id.",
+ "edges": [
+  {
+   "asset_id": "DBK-GW-001",
+   "depends_on": "DBK-APP-001",
+   "kind": "calls",
+   "note": "Routes customer requests to the application"
+  },
+  {
+   "asset_id": "DBK-GW-001",
+   "depends_on": "IDP-001",
+   "kind": "trusts",
+   "note": "Validates identity tokens"
+  },
+  {
+   "asset_id": "DBK-GW-001",
+   "depends_on": "PARTNER-API-001",
+   "kind": "third-party",
+   "note": "External partner endpoint outside bank control"
+  },
+  {
+   "asset_id": "DBK-APP-001",
+   "depends_on": "IDP-001",
+   "kind": "authenticates-with",
+   "note": "Customer sign-in"
+  },
+  {
+   "asset_id": "DBK-APP-001",
+   "depends_on": "CUST-DB-001",
+   "kind": "stores-data-in",
+   "note": "Customer records"
+  }
+ ]
+}

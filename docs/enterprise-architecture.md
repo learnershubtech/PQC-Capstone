@@ -146,10 +146,12 @@ erDiagram
   pki_components ||--o{ certificate_profiles : "defines"
   certificate_profiles ||--o{ certificates : "profile"
   knowledge_documents ||--o{ knowledge_chunks : "chunks"
+  assets ||--o{ asset_dependencies : "depends on / depended on by"
+  audit_events ||--o{ audit_checkpoints : "signed head"
   audit_events }o--o{ assets : "entity_id (loose)"
   policy_settings }o--o{ audit_events : "changes audited"
 ```
-- **No secrets, keys or private material are stored.** Certificates are metadata only; evidence is a reference (optionally a SHA-256), not a file.
+- **No cryptographic keys or private material are stored in the database** (encryption keys and the signing seed come from the environment). Certificates are metadata only; evidence is a reference (optionally a SHA-256), not a file.
 - `risk_assessments`, `audit_events` are append-only (ORM guard; raw SQL can bypass - see threat model).
 - Classification: all data is synthetic here. For real use, the inventory itself is sensitive (it maps weaknesses).
 
@@ -235,7 +237,7 @@ flowchart LR
 | CAs / trust stores | Into platform | Manual entry | CA connectors, certificate parsing |
 | LLM provider | Out of platform, opt-in | Off by default; mock-tested only | Reviewed data-classification, private endpoint |
 | Evidence stores | References | Reference string + optional SHA-256 | Evidence vault with verification |
-| Audit sink | Out of platform | None | Signed checkpoints, SIEM, WORM storage |
+| Audit sink | Out of platform | Signed checkpoint documents exported by an operator | SIEM, WORM storage, scheduled export |
 
 ## 13. Architecture decisions
 Each decision: **driver, decision, alternatives, security, operations, cost/complexity, risks and mitigations.**
@@ -260,9 +262,9 @@ Each decision: **driver, decision, alternatives, security, operations, cost/comp
 
 ### AD-3 Hash-chained audit log
 - **Driver:** evidence of who decided what.
-- **Decision:** SHA-256 chain over canonical events, ORM-level append-only guard, verification endpoint with optional external checkpoint.
+- **Decision:** SHA-256 chain over canonical events, ORM-level append-only guard, verification endpoint with optional external checkpoint, and signed ML-DSA-65 checkpoints exported outside the application (`docs/hardening.md`).
 - **Alternatives:** plain table; blockchain; managed WORM/ledger service.
-- **Security:** **tamper-evident only.** An attacker who rewrites the entire database and recomputes the chain is undetected without an external checkpoint; raw SQL bypasses the ORM guard (shown in tests).
+- **Security:** the chain alone is tamper-evident only: a full rewrite is undetected without an external checkpoint; with a signed checkpoint held outside the app it is detected (both shown in tests). Raw SQL bypasses the ORM guard. Events after the latest checkpoint rely on the plain chain; a stolen signing seed can forge checkpoints.
 - **Operations:** periodically store `/audit/head` somewhere the app cannot write.
 - **Cost/complexity:** low.
 - **Risks / mitigations:** truncation - external checkpoint; the dashboard reports internal validity only and says so.
@@ -289,7 +291,7 @@ Each decision: **driver, decision, alternatives, security, operations, cost/comp
 - **Driver:** zero-setup local prototype with a path to a server database.
 - **Decision:** SQLite via `DATABASE_URL`; tables from `create_all`.
 - **Alternatives:** PostgreSQL now; document store.
-- **Security:** file-level protection only; no encryption at rest.
+- **Security:** field-level AES-256-GCM on five free-text columns (opt-in, key in the environment); everything else is protected by file permissions only.
 - **Operations:** single writer; no migrations (Alembic is a target); back up the file.
 - **Cost/complexity:** lowest now, migration work later.
 - **Risks / mitigations:** concurrency limits - single replica; move to PostgreSQL before multi-user use.

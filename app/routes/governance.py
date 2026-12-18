@@ -1,9 +1,10 @@
 """Audit, policy and evidence routes."""
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import audit_service as audit
+from app import checkpoint_service as checkpoints
 from app import inventory_service as inventory
 from app import policy_engine
 from app.auth import ADMIN, ANALYST, VIEWER, Principal, require_role
@@ -53,6 +54,46 @@ def audit_verify(
     return AuditVerification(**audit.verify_chain(
         db, expected_head_seq=expected_head_seq, expected_head_hash=expected_head_hash
     ).__dict__)
+
+
+# ---- signed checkpoints ----
+def _checkpoint_guard(call):
+    try:
+        return call()
+    except checkpoints.NotConfigured as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
+    except checkpoints.CheckpointError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from None
+
+
+@audit_router.post("/checkpoints", status_code=status.HTTP_201_CREATED)
+def create_checkpoint(db: Session = Depends(get_db), who: Principal = Depends(require_role(ADMIN))):
+    """Sign the current audit head (ML-DSA-65). EXPORT the result to storage the application cannot write."""
+    return _checkpoint_guard(lambda: checkpoints.create(db, who.username))
+
+
+@audit_router.get("/checkpoints")
+def list_checkpoints(db: Session = Depends(get_db), _: Principal = Depends(require_role(ADMIN))):
+    """Checkpoints stored in the database (convenience copies; trust only externally held ones)."""
+    return checkpoints.stored(db)
+
+
+@audit_router.get("/signing-key")
+def signing_key(_: Principal = Depends(require_role(ADMIN))):
+    """Public verification key and id. Store it outside the application."""
+    return _checkpoint_guard(checkpoints.public_key_info)
+
+
+@audit_router.post("/checkpoints/verify")
+def verify_checkpoint(document: dict | None = Body(None), db: Session = Depends(get_db),
+                      _: Principal = Depends(require_role(ADMIN))):
+    """Verify a checkpoint document you hold externally; with no body, verify the latest stored one."""
+    if document is None:
+        saved = checkpoints.stored(db)
+        if not saved:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "no checkpoints exist")
+        document = saved[-1]
+    return _checkpoint_guard(lambda: checkpoints.verify(db, document))
 
 
 # ---- policy ----

@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import pki_service, policy_engine
+from app import dependency_service, pki_service, policy_engine
 from app import pqc_registry as reg
 from app.models import Asset, Certificate, Evidence, PkiComponent, PolicySetting, RiskAssessment
 
@@ -126,7 +126,22 @@ def build(db: Session, asset: Asset) -> AssessmentContext:
         ctx.missing_evidence.append(MissingItem("ME-discovery-source", "Discovery source of the configuration is not recorded."))
     if not asset.assessment_date:
         ctx.missing_evidence.append(MissingItem("ME-assessment-date", "No assessment date is recorded."))
-    if not asset.dependencies:
+    graph = dependency_service.impact(db, asset.asset_id)
+    direct = dependency_service.direct(db, asset.asset_id)
+    if direct["depends_on"] or direct["depended_on_by"]:
+        for item in (*graph["dependents"], *graph["dependencies"]):
+            ctx.known_identifiers.add(item["asset_id"])
+        parts = []
+        if direct["depends_on"]:
+            parts.append("depends on " + ", ".join(f"{d['asset_id']} ({d['kind']})" for d in direct["depends_on"]))
+        if direct["depended_on_by"]:
+            parts.append("is directly depended on by " + ", ".join(d["asset_id"] for d in direct["depended_on_by"]))
+        parts.append(f"{len(graph['dependents'])} asset(s) transitively depend on it")
+        if graph["third_party_dependencies"]:
+            parts.append("relies on third-party endpoint(s) " + ", ".join(graph["third_party_dependencies"])
+                         + " whose algorithm support is outside this platform's control")
+        fact(f"Recorded dependency graph: {asset.asset_id} " + "; ".join(parts) + ".", f"dependency-graph:{asset.asset_id}")
+    elif not asset.dependencies:
         ctx.missing_evidence.append(MissingItem("ME-dependencies", "Application dependency information is not recorded."))
 
     certs = list(db.scalars(select(Certificate).where(Certificate.asset_pk == asset.id)))

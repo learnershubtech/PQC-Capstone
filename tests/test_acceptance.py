@@ -175,7 +175,7 @@ def test_every_test_cited_in_the_docs_exists():
 
 def test_control_matrix_has_no_unmarked_empty_evidence():
     rows = [ln for ln in (DOCS / "control-matrix.md").read_text().splitlines() if re.match(r"\| C-\d\d ", ln)]
-    assert len(rows) == 25
+    assert len(rows) == 26
     for ln in rows:
         cells = [c.strip() for c in ln.strip("|").split("|")]
         status, evidence = cells[4], cells[5]

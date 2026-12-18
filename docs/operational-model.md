@@ -23,6 +23,8 @@ At least **two** admins are needed for separation of duties to work.
 | `ENABLE_HSTS` | HSTS header (only when served over TLS) | off |
 | `PQC_OPENSSL_BIN` | OpenSSL executable for the CLI provider | `openssl` on PATH |
 | `PQC_AI_EXTERNAL_ENABLED`, `PQC_AI_MODEL` | Opt in to the external AI provider; model | off; `claude-opus-5-5` |
+| `PQC_DATA_KEY` / `PQC_DATA_KEYS`, `PQC_ENCRYPTION_REQUIRED` | Field-level encryption keys and enforcement (`docs/hardening.md`) | off (plaintext) |
+| `PQC_AUDIT_SIGNING_SEED`, `PQC_AUDIT_PUBLIC_KEY` | Sign / verify audit checkpoints | unset: checkpoints return 503 |
 | Anthropic credentials | `ant auth login` or `ANTHROPIC_API_KEY`, read by the SDK only | none |
 
 Never put credentials in source or in the image; supply them through the platform's secret store.
@@ -33,8 +35,15 @@ filesystem and dropped capabilities (see `docs/devsecops.md`). Check `/health`; 
 
 **Onboard data.** Analyst imports CSV; run `POST /risk/assess`; attach evidence; record PKI components, certificates and readiness; review the dashboard.
 
-**Verify audit integrity (routine).** Admin calls `GET /audit/head` and stores the returned sequence and hash somewhere
-the application cannot write. Later call `GET /audit/verify?expected_head_seq=...&expected_head_hash=...`. Do this on a schedule.
+**Verify audit integrity (routine).** Preferred: an admin calls `POST /audit/checkpoints` on a schedule and stores the signed
+document where the application cannot write; later `POST /audit/checkpoints/verify` with that document (a verifier needs only
+`PQC_AUDIT_PUBLIC_KEY`). Fallback without signing: store `GET /audit/head` and compare with
+`GET /audit/verify?expected_head_seq=...&expected_head_hash=...`.
+
+**Rotate the data key.** Back up the database; set `PQC_DATA_KEYS=new:<key>,old:<key>`; run `python scripts/reencrypt_data.py`;
+confirm reads work; then drop the old key. Keep key backups separate from database backups.
+
+**Record dependencies.** Analysts add edges with `POST /assets/{id}/dependencies`; check `GET /assets/{id}/impact` before any change.
 
 **Change the production PQC setting.** Obtain the independent approval first; an admin calls `PUT /policy/production-pqc`
 with the approval reference; confirm the `policy.production_pqc_changed` audit event.

@@ -6,14 +6,15 @@ from fastapi import Depends, FastAPI
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app import models  # noqa: F401  (registers tables on Base.metadata)
+from app import encryption, models  # noqa: F401  (models registers tables on Base.metadata)
 from app.database import Base, engine, get_db
-from app.routes import ai, governance, inventory, pki, portfolio, pqc, risk
+from app.routes import ai, dependencies, governance, inventory, pki, portfolio, pqc, risk
 from app.security import SecurityMiddleware
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    encryption.startup_check()  # fail fast on a bad or missing required key
     Path("data").mkdir(exist_ok=True)
     Base.metadata.create_all(engine)  # prototype only; Alembic migrations later
     yield
@@ -31,6 +32,7 @@ app.include_router(risk.router)
 app.include_router(pki.router)
 app.include_router(pqc.router)
 app.include_router(ai.router)
+app.include_router(dependencies.router)
 app.include_router(portfolio.router)
 app.include_router(governance.audit_router)
 app.include_router(governance.policy_router)
