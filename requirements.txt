@@ -5,7 +5,7 @@ SQLAlchemy==2.1.10
 pydantic==2.14.4
 pytest==9.2.0
 httpx==0.29.0
-python-multipart==0.0.36
+python-multipart==0.0.37
 PyJWT==2.15.1
 cryptography==51.0.1
 anthropic==2.22.0
